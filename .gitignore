@@ -1,0 +1,23 @@
+.DS_Store
+
+# Local orchestration state
+.omx/logs/
+.omx/state/
+.omx/artifacts/
+
+# Nested repos should manage their own contents
+backend/.git
+frontend/.git
+
+# Common local noise
+.env
+.env.*
+*.log
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+build/
+
