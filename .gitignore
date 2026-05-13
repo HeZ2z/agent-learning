@@ -1,9 +1,8 @@
 .DS_Store
-
-# Local orchestration state
-.omx/logs/
-.omx/state/
-.omx/artifacts/
+.claude/
+.vscode/
+.idea/
+.omx
 
 # Nested repos should manage their own contents
 backend/.git
@@ -20,4 +19,3 @@ __pycache__/
 node_modules/
 dist/
 build/
-
