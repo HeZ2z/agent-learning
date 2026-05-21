@@ -1,21 +1,34 @@
+# OS
 .DS_Store
+
+# Editor / IDE
 .claude/
 .vscode/
 .idea/
-.omx
 
-# Nested repos should manage their own contents
+# Tool config
+.omx/
+
+# Submodules (nested repos manage their own .gitignore)
 backend/.git
 frontend/.git
 
-# Common local noise
+# Secrets & env
 .env
 .env.*
+!env.example
+
+# Logs
 *.log
+
+# Python
 __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+*.pyc
+
+# Node / Frontend
 node_modules/
 dist/
 build/
