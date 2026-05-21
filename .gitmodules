@@ -1,7 +1,7 @@
 [submodule "backend"]
 	path = backend
-	url = ./backend
+	url = git@github.com:HeZ2z/agent-learning-backend.git
 
 [submodule "frontend"]
 	path = frontend
-	url = ./frontend
+	url = git@github.com:HeZ2z/agent-learning-frontend.git
