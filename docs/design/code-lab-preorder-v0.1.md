@@ -37,8 +37,12 @@ class TreeNode:
 ## Function Signature
 
 ```python
-def preorder_traversal(root: Optional[TreeNode]) -> List[int]:
+def preorder_traversal(root):
 ```
+
+The prompt may display type intent such as `Optional[TreeNode]` and `List[int]`, but the runtime wrapper does not require student submissions to resolve those names.
+The platform provides `TreeNode`, the function wrapper when needed, and all test code.
+Students must submit either a complete `preorder_traversal(root)` function definition or the function body only.
 
 ## Input
 
@@ -64,9 +68,12 @@ root = None
 
 - 返回结果必须严格符合前序遍历顺序。
 - 教学期望是递归实现。
-- 如果学生提交能通过测试的迭代实现，判题仍通过，但追加 `ITERATIVE_NOT_EXPECTED` 风格提示标签。
+- 如果学生提交能通过测试的迭代实现，判题仍通过，但返回 `ITERATIVE_NOT_EXPECTED` 风格提示标签。
+- 学生可以提交完整函数定义或纯函数体；后端必须规范化成同一个 `preorder_traversal(root)` 可执行单元后判题。
+- 学生不应提交 `TreeNode` 类定义、typing 依赖、测试代码或完整程序。
 - 前端必须支持多行代码输入。
 - 后端必须持久化学生提交的原始代码字符串。
+- 后端必须持久化服务端生成的规范化代码、输入形态和规范化版本；判题只执行规范化代码。
 
 ## Test Cases
 
@@ -81,15 +88,24 @@ All test cases must pass for `passed=true`. Any failed test case makes `passed=f
 ## Error Mode Tags
 
 The judge must return predefined tags only. Free-text tags are not allowed.
+The global error-mode enum is a vocabulary, not the allowed return set for every code lab. This preorder code lab may only return the tags listed in this section.
 
 | tag | meaning | initial detection rule |
 | --- | --- | --- |
 | `BASE_CASE_MISSING` | 缺少递归基例 | Empty-tree handling is absent or recursion fails due to missing base case. |
 | `RECURSION_ORDER_WRONG` | 递归顺序错误 | Output contains expected values but order differs from preorder, such as right-before-left. |
 | `NULL_SAFETY` | 未处理空节点/空指针 | `empty_tree` raises an exception or returns `None`. |
-| `ITERATIVE_NOT_EXPECTED` | 使用了非期望的迭代风格 | Submission passes tests but appears to use explicit stack/loop instead of recursion. This is a style hint and does not affect pass/fail. |
 
 Global profile schema must also support at least `OFF_BY_ONE` and `COMPLEXITY_WRONG`, even if this first code lab does not commonly trigger them.
+The preorder judge must not return `OFF_BY_ONE` or `COMPLEXITY_WRONG` unless a future version explicitly adds those tags to this code lab's allowed set.
+
+## Style Hints
+
+`styleHints` captures passing submissions whose implementation style differs from the teaching expectation. Style hints are not failure reasons and must not appear in `errorModeTags`.
+
+| tag | meaning | initial detection rule |
+| --- | --- | --- |
+| `ITERATIVE_NOT_EXPECTED` | 使用了非期望的迭代风格 | Submission passes tests but appears to use explicit stack/loop instead of recursion. |
 
 ## Source Refs
 
@@ -104,7 +120,7 @@ Required refs for this code lab:
 
 When `ITERATIVE_NOT_EXPECTED` is returned, add:
 
-- `KB/error_patterns/iterative_not_expected`
+- `KB/style_hints/iterative_not_expected`
 
 ## Judge Result Schema
 
@@ -113,6 +129,7 @@ When `ITERATIVE_NOT_EXPECTED` is returned, add:
   "passed": false,
   "failedCases": ["empty_tree"],
   "errorModeTags": ["NULL_SAFETY"],
+  "styleHints": [],
   "sourceRefs": [
     "KB/tree/preorder_recursive",
     "KB/error_patterns/null_safety"
@@ -123,13 +140,15 @@ When `ITERATIVE_NOT_EXPECTED` is returned, add:
 ## Judge Flow
 
 1. Receive the student's raw code string and persist it with the code-lab submission.
-2. Build the provided `TreeNode` runtime and function wrapper.
-3. Execute `preorder_traversal` independently against `standard_tree`, `empty_tree`, and `right_skewed_tree`.
-4. Compare returned lists strictly by value and order.
-5. If any case fails, set `passed=false` and include every failed case id.
-6. Map failures to predefined `errorModeTags`.
-7. If all cases pass and the implementation appears iterative, append `ITERATIVE_NOT_EXPECTED` without changing `passed=true`.
-8. Return `passed`, `failedCases`, `errorModeTags`, and `sourceRefs`.
+2. Detect whether the raw code is a single complete `preorder_traversal` function definition or a function body.
+3. Normalize the accepted input into one executable `def preorder_traversal(root):` unit and record the normalizer version.
+4. Build the provided `TreeNode` runtime and test wrapper around the normalized submission.
+5. Execute `preorder_traversal` independently against `standard_tree`, `empty_tree`, and `right_skewed_tree`.
+6. Compare returned lists strictly by value and order.
+7. If any case fails, set `passed=false` and include every failed case id.
+8. Map failures to predefined `errorModeTags`.
+9. If all cases pass and the implementation appears iterative, return `ITERATIVE_NOT_EXPECTED` in `styleHints` without changing `passed=true`.
+10. Return `passed`, `failedCases`, `errorModeTags`, `styleHints`, and `sourceRefs`.
 
 ## Acceptance
 
@@ -137,6 +156,8 @@ This prototype is accepted only when:
 
 - The frontend can capture and submit multi-line student code.
 - The backend stores the raw submitted code.
+- The backend accepts both complete function definitions and function bodies, then judges only the normalized executable function.
+- The backend stores the normalized executable function, detected input mode, and normalizer version as immutable submission snapshot data.
 - The judge runs all three test cases.
-- The response includes `passed`, `failedCases`, `errorModeTags`, and `sourceRefs`.
-- The profile analysis agent consumes `errorModeTags` and updates the student profile.
+- The response includes `passed`, `failedCases`, `errorModeTags`, `styleHints`, and `sourceRefs`.
+- The profile analysis agent consumes `errorModeTags` as error evidence and treats `styleHints` as style evidence.
