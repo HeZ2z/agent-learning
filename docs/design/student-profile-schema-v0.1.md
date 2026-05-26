@@ -113,6 +113,7 @@ Style hints are not error modes. They describe passing submissions whose impleme
     ],
     "recommendedNextNodeTypes": ["remedial", "reinforcement"]
   },
+  "analysisProvider": "llm",
   "updatedAt": "2026-05-11T00:00:00Z"
 }
 ```
@@ -149,6 +150,14 @@ Style hints are not error modes. They describe passing submissions whose impleme
 - `score` should be conservative when evidence count is low.
 - Style hints may lower style-specific confidence or trigger a hint, but must not reduce pass/fail correctness by themselves.
 - In the first fixed code lab, the minimal update creates a new profile version, sets `status="measured"`, increments `evidenceCount`, records the submission as `lastEvidenceRef`, and adjusts the conservative score from the passed/failed judge result.
+
+### `analysisProvider`
+
+- Must be one of `rule_based`, `llm`, `llm_fallback_rule_based`.
+- Set once by `ProfileAnalysisService` when the initial profile (v1) is created.
+- Subsequent profile versions (code_lab, node_feedback) inherit the value from the previous version — they do not recompute it.
+- Stored as `VARCHAR(32) NOT NULL` with a CHECK constraint.
+- Exposed to the frontend as `profilingProvider` in `LearningSessionView` (read-only projection).
 
 ## Replanning Use
 

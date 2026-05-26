@@ -6,12 +6,15 @@
 - [code_lab 门禁后的演示闭环实施计划](./demo-loop-after-code-lab-impl-plan.md)
 - [演示闭环验收计划](./demo-loop-acceptance.md)
 - [真实建档最小实现计划](./real-profiling-impl-plan.md)
+- [LLM 画像分析接入与画像来源追踪计划](./llm-profile-analysis-impl-plan.md)
 
 ## 目标
 
 先把项目从“规格文档”推进到“可开发工程骨架”，只覆盖第一条完整闭环。
 
 ## 第一阶段范围
+
+以下为项目早期规划，已于 v0.1 骨架阶段完成。当前推进口径见下方。
 
 - 创建 `backend` 和 `frontend` 工程骨架。
 - 先不写业务实现，只固定目录、入口和依赖边界。
@@ -42,7 +45,7 @@
 - 节点反馈门禁：至少一次有效 code_lab 判题结果（静态拒绝和基础设施失败不算）
 - 跳过推荐解析信号：后端派生记录，写入 NodeFeedback.resource_completion 和画像 path_planning_hints
 
-全部 47 个后端测试通过。详见 [演示闭环验收计划](./demo-loop-acceptance.md)。
+全部后端测试通过。详见 [演示闭环验收计划](./demo-loop-acceptance.md)。
 
 ### 已完成：演示闭环验收
 
@@ -52,26 +55,48 @@
 
 验收清单保留为后续真实建档、快速诊断和动态路径规划开发的回归基线。
 
-### 下一阶段：真实建档最小实现
+### 已完成：真实建档纵切
 
 - `POST /learning-sessions` 只创建 `IDLE` 学习会话
-- 新增 `POST /learning-sessions/{id}/profiling-submissions`
-- 建档问卷持久化为建档提交，再由画像分析边界生成 `StudentProfile(v1)`
-- 建档后进入已验收的 preorder 学习包，不在同一阶段接入快速诊断
+- `POST /learning-sessions/{id}/profiling-submissions` 接收建档问卷
+- 建档问卷持久化为建档提交，再由 `RuleBasedProfileAnalysisService` 生成保守初始画像
+- `ProfilingPage` 提供建档问卷 UI
+- 建档后进入已验收的 preorder 学习包，并继续 code_lab 闭环
 
-详见 [真实建档最小实现计划](./real-profiling-impl-plan.md)。
+详见 [真实建档最小实现计划](./real-profiling-impl-plan.md)。该文档是已执行计划，保留用于回溯实现依据。
+
+### 已完成：LLM 画像分析接入
+
+- 以 **画像分析 Agent** 作为第一个 LLM 接入点。
+- `StudentProfile.analysis_provider` 持久化（`rule_based` / `llm` / `llm_fallback_rule_based`）并通过迁移回填。
+- `LearningSessionView.profilingProvider` 投影当前画像来源。
+- `ProfileAnalysisService` Protocol 返回 `ProfileAnalysisResult`，`OpenAILLMClient` 接入真实 `openai` SDK。
+- 默认 LLM 优先、规则兜底；严格模式（`llm_strict`）返回 503。
+- `prompt` 工程 + JSON 解析容错（markdown 代码块） + 截断日志。
+- code_lab / 节点反馈产生的新画像版本继承上一版 `analysis_provider`。
+- 后端 87 测试 / 前端 13 测试全部通过。
+
+详见 [LLM 画像分析接入与画像来源追踪计划](./llm-profile-analysis-impl-plan.md)。
+
+### 下一步
+
+- 定义 PathPlanningService / ResourceGenerationService Protocol（先 rule-based/stub）
+- LLM 资源生成 Agent（替换硬编码 STARTER_RESOURCES）
+- 快速诊断与 DiagnosisService
+- 多模块动态路径规划
 
 ## 暂不做的事
 
 - 不做资料研读页面。
 - 不做完整多智能体实现。
 - 不做复杂资源生成。
-- 不接真实模型调用。
+- 不接除 **画像分析 Agent** 之外的真实模型调用。
 
-## 这阶段的完成标准
+## 已完成阶段的验收基线
 
-- ✅ 能通过 `POST /api/v1/learning-sessions` 创建演示学习会话，并拿到固定的首个学习包和 preorder `code_lab`。
-- ✅ 能从 preorder `code_lab` 提交一路走到判题结果和最小画像新版本。
-- ✅ 能看到状态、任务、画像、错误模式标签和风格提示标签的流转。
-- ✅ 代码实操门禁满足：code_lab 提交、判题、错误模式标签、风格提示标签和画像更新链路完整。
-- ✅ 演示闭环验收：已通过真实 PostgreSQL + Piston + 前端环境的 API 和手工路径验证。
+- ✅ 能通过 `POST /api/v1/learning-sessions` 创建 IDLE 学习会话，拿到 `nextAction=submit_profiling`。
+- ✅ 能从建档提交一路走到判题结果、错题解析、节点反馈、`demo_loop_completed`。
+- ✅ `profilingProvider` 在建档前返回 `null`，建档后返回当前画像来源，code_lab/节点反馈后继承。
+- ✅ LLM 成功、LLM 降级、LLM 严格模式异常路径均有测试覆盖。
+- ✅ 后端 87 passed、前端 13 passed；Alembic 迁移 SQL 可生成。
+- ✅ 真实 PostgreSQL + Piston + 前端环境端到端可通过。
