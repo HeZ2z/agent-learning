@@ -7,6 +7,7 @@
 - [演示闭环验收计划](./demo-loop-acceptance.md)
 - [真实建档最小实现计划](./real-profiling-impl-plan.md)
 - [LLM 画像分析接入与画像来源追踪计划](./llm-profile-analysis-impl-plan.md)
+- [LLM 资源生成 Agent 接入实施计划](./llm-resource-generation-impl-plan.md)
 
 ## 目标
 
