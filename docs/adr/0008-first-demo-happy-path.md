@@ -4,6 +4,6 @@ v0.1 demonstrates value through one complete learning loop: create a learning se
 
 The first learning pack includes personalized_note, knowledge_card, practice_quiz, and code_lab. mistake_analysis is generated after practice or code evidence exists, not pre-generated before the student has answered.
 
-For v0.1, code_lab is accepted only when it meets these entry conditions: multi-line code input, persisted raw student code, at least three test cases including mutation-style edge cases, predefined error-mode tags, and sourceRefs that point both to an algorithm-spec node and matching error-pattern nodes in the structured knowledge base.
+For v0.1, code_lab is accepted only when it meets these entry conditions: multi-line code input, persisted raw student code, at least three test cases including mutation-style edge cases, predefined error-mode tags, separate style hints for passing-but-non-expected implementations, and sourceRefs that point both to an algorithm-spec node and matching explanation nodes in the structured knowledge base.
 
-The first happy path cannot enter full implementation or pass acceptance unless at least one complete code_lab prototype proves the full chain: submit code, judge against all test cases, produce errorModeTags, persist the raw code submission, and update the student profile through the profile analysis agent.
+The first happy path cannot enter full implementation or pass acceptance unless at least one complete code_lab prototype proves the full chain: submit code, judge against all test cases, produce `errorModeTags` and `styleHints`, persist the raw code submission, and update the student profile through the profile analysis agent.

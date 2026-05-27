@@ -8,7 +8,7 @@
 - `frontend/`：前端子模块，预留给 React + Vite + TypeScript 应用。
 - `docs/`：设计与架构说明。
 - `CONTEXT.md`：项目领域词汇、产品边界和关键术语定义。
-- `plan/`：规划和说明文档。
+- `docs/plan/`：规划和说明文档。
 
 ## 子模块
 

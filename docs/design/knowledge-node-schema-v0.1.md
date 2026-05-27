@@ -13,6 +13,7 @@ v0.1 supports at least:
 - `concept`
 - `algorithm_spec`
 - `error_pattern`
+- `style_hint`
 - `practice_target`
 
 ## Minimal Schema
@@ -88,6 +89,8 @@ v0.1 supports at least:
 - `algorithm_spec` nodes may be used as learning-node anchors.
 - `error_pattern` nodes may be used in mistake analysis and code-lab feedback.
 - `error_pattern` nodes must not become learning-path modules by themselves.
+- `style_hint` nodes may explain passing-but-non-expected implementation styles.
+- `style_hint` nodes must not become learning-path modules by themselves.
 - `prerequisites` must point to existing `KnowledgeNode.id` values or be empty.
 
 ## v0.1 Required Nodes for First Code Lab
@@ -96,4 +99,4 @@ v0.1 supports at least:
 - `KB/error_patterns/base_case_missing`
 - `KB/error_patterns/null_safety`
 - `KB/error_patterns/recursion_order_wrong`
-- `KB/error_patterns/iterative_not_expected`
+- `KB/style_hints/iterative_not_expected`
