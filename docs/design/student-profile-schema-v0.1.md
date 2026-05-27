@@ -10,6 +10,9 @@
 - Other agents and services submit evidence.
 - `errorModeStats` is cumulative evidence, not a replacement for raw submissions or judge results.
 - Raw code submissions and judge results must remain separately persisted for audit.
+- `StudentProfile` is decision-driving state, so updates create a new version rather than mutating the current version in place.
+- `LearningSession.current_profile_id` points to the latest profile version for the active learning session.
+- v0.1 does not need a public profile-version history API; version rows exist to preserve reproducible decision inputs.
 
 ## Required Error Mode Enum
 
@@ -21,12 +24,24 @@ v0.1 must support these keys globally:
   "RECURSION_ORDER_WRONG",
   "OFF_BY_ONE",
   "COMPLEXITY_WRONG",
-  "NULL_SAFETY",
-  "ITERATIVE_NOT_EXPECTED"
+  "NULL_SAFETY"
 ]
 ```
 
 All keys must exist in `errorModeStats`. Missing keys are invalid.
+The global error-mode enum is the profile error vocabulary. Individual code labs still define their own allowed return set and must not emit unrelated global tags as speculative evidence.
+
+## Required Style Hint Enum
+
+v0.1 must support these style hint keys globally:
+
+```json
+[
+  "ITERATIVE_NOT_EXPECTED"
+]
+```
+
+Style hints are not error modes. They describe passing submissions whose implementation style differs from the teaching expectation.
 
 ## Minimal JSON Example
 
@@ -78,7 +93,9 @@ All keys must exist in `errorModeStats`. Missing keys are invalid.
     "RECURSION_ORDER_WRONG": 1,
     "OFF_BY_ONE": 0,
     "COMPLEXITY_WRONG": 0,
-    "NULL_SAFETY": 1,
+    "NULL_SAFETY": 1
+  },
+  "styleHintStats": {
     "ITERATIVE_NOT_EXPECTED": 0
   },
   "codeAbility": {
@@ -96,6 +113,7 @@ All keys must exist in `errorModeStats`. Missing keys are invalid.
     ],
     "recommendedNextNodeTypes": ["remedial", "reinforcement"]
   },
+  "analysisProvider": "llm",
   "updatedAt": "2026-05-11T00:00:00Z"
 }
 ```
@@ -116,13 +134,30 @@ All keys must exist in `errorModeStats`. Missing keys are invalid.
 - Must not store free-text error explanations.
 - Must be updated from judge results and mistake-analysis outputs through the profile analysis agent.
 - Must include zero values for known tags with no evidence.
+- In the first fixed code lab, every returned `errorModeTags` value increments the matching cumulative count once on the newly created profile version after the judge result is persisted.
+
+### `styleHintStats`
+
+- Must use predefined style hint enum keys.
+- Must store cumulative counts for style hints separately from error evidence.
+- Must not reduce mastery, code correctness, or pass/fail-derived `codeAbility.score` by itself.
+- In the first fixed code lab, every returned `styleHints` value increments the matching cumulative count once on the newly created profile version.
 
 ### `codeAbility`
 
 - Must be independent from general knowledge mastery.
 - `status` is `not_measured` until at least one accepted code-lab submission exists.
 - `score` should be conservative when evidence count is low.
-- `ITERATIVE_NOT_EXPECTED` may lower style-specific confidence or trigger a hint, but must not reduce pass/fail correctness by itself.
+- Style hints may lower style-specific confidence or trigger a hint, but must not reduce pass/fail correctness by themselves.
+- In the first fixed code lab, the minimal update creates a new profile version, sets `status="measured"`, increments `evidenceCount`, records the submission as `lastEvidenceRef`, and adjusts the conservative score from the passed/failed judge result.
+
+### `analysisProvider`
+
+- Must be one of `rule_based`, `llm`, `llm_fallback_rule_based`.
+- Set once by `ProfileAnalysisService` when the initial profile (v1) is created.
+- Subsequent profile versions (code_lab, node_feedback) inherit the value from the previous version — they do not recompute it.
+- Stored as `VARCHAR(32) NOT NULL` with a CHECK constraint.
+- Exposed to the frontend as `profilingProvider` in `LearningSessionView` (read-only projection).
 
 ## Replanning Use
 
@@ -143,5 +178,7 @@ Example:
 
 - Reject profiles missing any required `errorModeStats` enum key.
 - Reject unknown `errorModeStats` keys unless the enum is explicitly versioned.
+- Reject profiles missing any required `styleHintStats` enum key.
+- Reject unknown `styleHintStats` keys unless the enum is explicitly versioned.
 - Reject `knowledgePointMastery` entries whose `knowledgePointId` is not present in the structured knowledge base.
 - Reject `codeAbility.status = "measured"` when `evidenceCount = 0`.
