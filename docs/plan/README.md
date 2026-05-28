@@ -8,6 +8,7 @@
 - [真实建档最小实现计划](./real-profiling-impl-plan.md)
 - [LLM 画像分析接入与画像来源追踪计划](./llm-profile-analysis-impl-plan.md)
 - [LLM 资源生成 Agent 接入实施计划](./llm-resource-generation-impl-plan.md)
+- [快速诊断 + 最小路径规划纵切实施计划](./diagnosis-path-planning-impl-plan.md)
 
 ## 目标
 
@@ -81,10 +82,11 @@
 
 ### 下一步
 
-- 定义 PathPlanningService / ResourceGenerationService Protocol（先 rule-based/stub）
-- LLM 资源生成 Agent（替换硬编码 STARTER_RESOURCES）
-- 快速诊断与 DiagnosisService
-- 多模块动态路径规划
+- 🔨 **实施中** — 快速诊断 + 最小路径规划纵切（详见 [diagnosis-path-planning-impl-plan](./diagnosis-path-planning-impl-plan.md)）
+- ~~定义 PathPlanningService / ResourceGenerationService Protocol（先 rule-based/stub）~~ → 已纳入上述计划
+- ~~LLM 资源生成 Agent（替换硬编码 STARTER_RESOURCES）~~ → 已完成
+- ~~快速诊断与 DiagnosisService~~ → 已纳入上述计划
+- 多模块动态路径规划 → 后续迭代
 
 ## 暂不做的事
 
