@@ -4,6 +4,8 @@
 
 The start page creates the top-level learning session resource through the backend API. Profiling evidence is submitted separately via a sub-resource endpoint. This keeps the v0.1 resource hierarchy complete and separates session creation from profile generation.
 
+The notebook-like learning page uses an additional workspace subresource documented in [v0.1 Learning Workspace API](./learning-workspace-api-v0.1.md). This document remains the canonical contract for session lifecycle, profiling, code-lab, and node-feedback actions.
+
 ## API Shape
 
 ```text
