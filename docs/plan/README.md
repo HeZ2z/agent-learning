@@ -11,6 +11,7 @@
 - [LLM 画像分析接入与画像来源追踪计划](./llm-profile-analysis-impl-plan.md)
 - [LLM 资源生成 Agent 接入实施计划](./llm-resource-generation-impl-plan.md)
 - [快速诊断 + 最小路径规划纵切实施计划](./diagnosis-path-planning-impl-plan.md)
+- [前端设计优化实施计划](./frontend-ui-optimization-impl-plan.md)
 
 ## 目标
 
@@ -84,10 +85,8 @@
 
 ### 下一步
 
-- 🔨 **实施中** — 快速诊断 + 最小路径规划纵切（详见 [diagnosis-path-planning-impl-plan](./diagnosis-path-planning-impl-plan.md)）
-- ~~定义 PathPlanningService / ResourceGenerationService Protocol（先 rule-based/stub）~~ → 已纳入上述计划
-- ~~LLM 资源生成 Agent（替换硬编码 STARTER_RESOURCES）~~ → 已完成
-- ~~快速诊断与 DiagnosisService~~ → 已纳入上述计划
+- ✅ **已完成** — 快速诊断 + 最小路径规划纵切（详见 [diagnosis-path-planning-impl-plan](./diagnosis-path-planning-impl-plan.md)）。后端 153 测试、前端 14 测试全部通过。
+- 🔜 **下一步** — 前端设计优化（详见 [frontend-ui-optimization-impl-plan](./frontend-ui-optimization-impl-plan.md)）：设计 Token 体系、CSS Modules 拆分、hook 提取、Dialog primitive、建档向导、诊断流程化、文案整理。
 - 多模块动态路径规划 → 后续迭代
 
 ## 暂不做的事

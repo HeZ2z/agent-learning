@@ -374,6 +374,50 @@ _Avoid_: 前端控制字段、学习向导下一步、主流程状态
 一次学习包内容生成所采用的实现来源。
 _Avoid_: 资源项来源引用、前端控制字段、模型名称
 
+**设计 Token**:
+前端样式系统中通过 CSS custom properties 定义的可复用设计变量，包括颜色、间距、圆角、阴影、字体层级、motion 和 focus ring。
+_Avoid_: 硬编码值、组件内联样式、临时色值
+
+**原始 Token**:
+表达原始色值、间距数值等不带语义的基础设计变量，只供语义 Token 引用，不直接暴露给组件。
+_Avoid_: 组件直接消费、语义 Token
+
+**语义 Token**:
+将原始 Token 映射为有业务含义的设计变量，如 `--color-primary`、`--color-surface`、`--color-text-muted`。组件主要消费这一层。
+_Avoid_: 原始色值、组件专属变量
+
+**组件 Token**:
+为高频基础组件（按钮、卡片、输入框、选项 chip、弹窗、状态徽章）建立的组件级设计变量，引用语义 Token。
+_Avoid_: 业务页面专属变量、全局样式扩散
+
+**Motion Token**:
+前端动画体系中统一的持续时间、缓动函数和过渡组合定义，如 `--duration-fast`、`--ease-out`、`--transition-modal`。
+_Avoid_: 组件内自由硬编码动画参数
+
+**CSS Modules**:
+Vite 原生支持的组件级样式隔离方案，将 `.module.css` 文件中的 class 名自动编译为局部作用域，避免全局样式冲突。
+_Avoid_: 全局 CSS 文件、CSS-in-JS 运行时、原子化 className
+
+**Primitive 组件**:
+只提供行为逻辑和无障碍支持、不绑定视觉样式的 headless UI 组件，如 Dialog、Tooltip、Select。视觉由项目自身的组件 Token 和 CSS Modules 控制。
+_Avoid_: 整套 UI 组件库、自带设计系统的组件
+
+**Dialog Primitive**:
+前端中可复用的通用弹窗基础组件，提供 overlay、dialog shell、title/body/footer 插槽、ESC 关闭、遮罩点击关闭、focus trap、入场/退场动画和 `prefers-reduced-motion` 支持。
+_Avoid_: 一次性弹窗实现、业务弹窗内联模态逻辑
+
+**建档向导**:
+将建档问卷从单页长表单改造为分步流程（知识模块 → 学习卡点 → 学习偏好 → 补充确认）的交互模式，降低单次认知负担。
+_Avoid_: 长表单、自由对话建档
+
+**诊断答题流程**:
+将快速诊断从多题平铺改造为逐题焦点卡片加题号导航的短流程交互模式。
+_Avoid_: 全部题目一次性展示、无进度反馈
+
+**工程化表达**:
+前端界面中直接展示的原始后端字段（UUID、状态枚举值、LLM 错误码），应转换为用户可理解的自然语言，技术细节降级为次级信息。
+_Avoid_: 用户语言、学习进度展示
+
 ## Relationships
 
 - **备考学习闭环** 是 v0.1 的核心上下文。
@@ -834,6 +878,30 @@ _Avoid_: 资源项来源引用、前端控制字段、模型名称
 > **Dev:** "code_lab 已经把错误模式写入画像了，节点反馈更新画像时要不要再根据这次 code_lab 失败累计一次？"
 > **Domain expert:** "不要。code_lab **判题结果** 和 **节点反馈画像证据** 各写各的画像字段；节点反馈不能重复累计已经写入的 **错误模式标签** 或 **风格提示标签**。"
 
+> **Dev:** "我们是不是应该趁这次前端优化换成 Tailwind？"
+> **Domain expert:** "不要。现有 980 行 CSS 已有成体系的设计语言，Tailwind 迁移 diff 大且不提升设计质量。采用 **CSS Modules** 加三层 **设计 Token**，保留现有视觉风格。"
+
+> **Dev:** "要不要引入 Ant Design 统一按钮和表单样式？"
+> **Domain expert:** "不要。整套 UI 库会淹没现有极简工具风，bundle 体积也不适合两人团队 demo。复杂交互用 **Primitive 组件** 借无障碍实现，视觉仍由自己的 **组件 Token** 控制。"
+
+> **Dev:** "设计 Token 要不要做到暗色模式和高对比度模式？"
+> **Domain expert:** "不需要。408 备考场景不需要暗色模式。采用克制版三层 Token 体系（**原始 Token** → **语义 Token** → **组件 Token**），目标 70-90 个，不做 150+。"
+
+> **Dev:** "动画参数能不能每个组件自己定义？"
+> **Domain expert:** "不能。用统一的 **Motion Token**（`--duration-fast`、`--ease-out`、`--transition-modal`），所有动画必须遵守 `prefers-reduced-motion`。"
+
+> **Dev:** "节点反馈弹窗、诊断结果弹窗、确认弹窗要不要各自实现？"
+> **Domain expert:** "不要。先抽象一个通用 **Dialog Primitive**，提供 overlay、focus trap、入场/退场动画、ESC 关闭，各业务弹窗复用。"
+
+> **Dev:** "建档页 8 个字段组要不要改成聊天式对话？"
+> **Domain expert:** "不要。用 **建档向导** 分步流程（4 步：知识模块 → 学习卡点 → 学习偏好 → 补充确认），降低单次认知负担，但保持结构化提交语义。"
+
+> **Dev:** "确诊页能不能像考试一样 5 道题一次展示？"
+> **Domain expert:** "不要。用 **诊断答题流程** 逐题焦点卡片加题号导航，让诊断像短流程而非字段集合。"
+
+> **Dev:** "学习页上 `AWAITING_FEEDBACK`、UUID、LLM 错误信息是不是就这样展示？"
+> **Domain expert:** "不要。这些是 **工程化表达**，应转换为用户语言：`AWAITING_FEEDBACK` → '待完成反馈'，UUID 放折叠区，LLM 失败 → '已切换到内置资源'。"
+
 ## Flagged ambiguities
 
 - "资料研读模式" 曾被描述为副模式，同时又能回流主画像；已 resolved: v0.1 中 **资料研读** 是辅助空间，只能产生 **回流信号**，不能直接修改学习路径或学生画像。
@@ -911,3 +979,13 @@ _Avoid_: 资源项来源引用、前端控制字段、模型名称
 - "没掌握" 可能被误解为当前 **学习节点** 未完成；已 resolved: **节点反馈** 提交成功即当前节点完成，没掌握进入后续补救或重规划判断。
 - "节点反馈" 可能被误解为可以绕过 code_lab；已 resolved: v0.1 提交 **节点反馈** 前必须至少存在一次有效 code_lab **判题结果**。
 - "错题卡点解析" 可能被误解为节点反馈硬门禁；已 resolved: **下一步动作** 可以推荐查看解析，但学生跳过解析直接提交 **节点反馈** 仍是有效学习行为。
+
+- v0.1 的 **前端应用** 使用 **CSS Modules** 实现组件级样式隔离，保留全局 `tokens.css` 和 `global.css`。
+- **设计 Token** 分三层：**原始 Token** → **语义 Token** → **组件 Token**，v0.1 采用克制版三层体系，目标 70-90 个 token。
+- **Motion Token** 分为基础时长/缓动 token 和语义 transition token（如 `--transition-color`、`--transition-modal`），所有动画必须遵守 `prefers-reduced-motion`。
+- **组件 Token** 只给按钮、卡片/面板、输入框、选项 chip、弹窗、状态徽章等高频基础组件建立，不给每个业务页面单独建 token。
+- **Primitive 组件** 用于复杂交互场景（Dialog、Tooltip、Select），视觉仍由项目自身的 **组件 Token** 和 **CSS Modules** 控制。
+- **Dialog Primitive** 是 **Primitive 组件** 的一种，供 **节点反馈弹窗**、诊断结果摘要、确认操作等场景复用。
+- **建档向导** 是 **建档问卷** 的分步化交互改造，不改变 **建档画像证据** 的提交语义和 API 契约。
+- **诊断答题流程** 是 **快速诊断** 的逐题流程化交互改造，不改变 **半固定题库** 的选题规则和诊断提交语义。
+- **工程化表达** 应被转换为用户语言；`AWAITING_FEEDBACK` 显示为"待完成反馈"，UUID 不作为首屏强信息，LLM 失败信息折叠为"已切换到内置资源"。
