@@ -63,11 +63,10 @@ If static validation rejects the submitted code before it enters the judge workf
 
 ```json
 {
-  "status": "validation_failed",
-  "attemptId": "attempt_demo_001",
-  "code": "CODE_LAB_SUBMISSION_VALIDATION_FAILED",
+  "error": "CODE_LAB_SUBMISSION_VALIDATION_FAILED",
   "message": "提交未进入判题。",
   "details": {
+    "attemptId": "attempt_demo_001",
     "inputMode": "function_definition",
     "rejectionCode": "wrong_function_name",
     "violations": [
@@ -85,7 +84,7 @@ If static validation rejects the submitted code before it enters the judge workf
 Rejected submissions must be written to `CodeLabSubmissionAttempt`, but they are not judge results and must not update the student profile.
 `rejection_code` is a stable enum value; `violations` carries structured details and must not replace the stable rejection code.
 `rejection_code` is the primary rejection reason derived from the main violation. `violations` keeps the full list for frontend display, troubleshooting, and analysis.
-The top-level HTTP `code` is always `CODE_LAB_SUBMISSION_VALIDATION_FAILED` for submission validation rejections. It identifies the client-facing error family, while `details.rejectionCode` and `details.violations[].code` carry rule-level detail.
+The top-level `error` machine code is always `CODE_LAB_SUBMISSION_VALIDATION_FAILED` for submission validation rejections. It identifies the client-facing error family, while `details.rejectionCode` and `details.violations[].code` carry rule-level detail.
 The response includes `attemptId` so the frontend can report a traceable identifier for troubleshooting. It does not include `submissionId` or `taskId`.
 
 ## Task Polling Result
@@ -246,7 +245,7 @@ The endpoint must not install runtimes or mutate Piston state.
 - Student code is persisted as raw text before execution.
 - FastAPI performs static pre-screening before sending code to Piston.
 - Static pre-screening is not a security boundary; it only rejects obviously invalid or risky submissions before execution.
-- Static validation failure is a request rejection, not a judge infrastructure failure. It returns HTTP 422 with `validation_failed`, does not create an async task, and does not create a formal code-lab submission resource.
+- Static validation failure is a request rejection, not a judge infrastructure failure. It returns HTTP 422 with `CODE_LAB_SUBMISSION_VALIDATION_FAILED` error envelope（attempt 的 rejection status 记录在 details 中，非顶层字段）, does not create an async task, and does not create a formal code-lab submission resource.
 - The backend, not the client, generates normalized submissions. Clients cannot provide or override `normalizedCode`, `inputMode`, or `normalizerVersion`.
 - Static validation rejection creates a `CodeLabSubmissionAttempt` audit record with a stable `rejectionCode` and structured `violations`.
 - The security boundary is Piston isolation plus disabled networking, resource limits, execution timeout, and output cap.
@@ -273,7 +272,7 @@ The endpoint must not install runtimes or mutate Piston state.
 4. Create a `CodeLabSubmissionAttempt` with the raw code.
 5. Detect whether the raw code is a complete function definition or a function body, then normalize it into one executable function with a recorded normalizer version.
 6. Run static checks against the normalized submission.
-7. If static validation fails, mark the attempt as `rejected`, persist `rejectionCode` and `violations`, and return HTTP 422 with `validation_failed`; do not create a formal code-lab submission or async task.
+7. If static validation fails, mark the attempt as `rejected`, persist `rejectionCode` and `violations`, and return HTTP 422 with `CODE_LAB_SUBMISSION_VALIDATION_FAILED` error envelope（attempt 的 rejection status 记录在 details 中，非顶层字段）; do not create a formal code-lab submission or async task.
 8. If static validation passes, mark the attempt as `accepted`.
 9. Persist the formal code-lab submission with `attemptId`, raw submitted code, normalized code, input mode, normalizer version, and `status=queued`.
 10. Create an async task with `kind=code_lab_submission`.
