@@ -465,7 +465,7 @@ try {
 预期：
 
 - 返回 HTTP `422`
-- 顶层错误码为 `CODE_LAB_SUBMISSION_VALIDATION_FAILED`
+- error 字段为 `CODE_LAB_SUBMISSION_VALIDATION_FAILED`
 - 不创建正式 code_lab submission
 - 不生成 `mistake_analysis`
 

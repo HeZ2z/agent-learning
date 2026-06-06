@@ -52,6 +52,18 @@ _Avoid_: 前端页面、知识库内容、判题执行引擎
 前端应用与后端服务之间共享的数据结构、枚举和请求响应定义。
 _Avoid_: 前端本地类型、临时响应字段
 
+**API 契约收口**:
+把已存在的 v0.1 API 响应形状、错误格式、OpenAPI schema 和前端类型对齐为可回归基线的阶段。
+_Avoid_: 部署硬化、跨域配置、通用后端治理
+
+**错误响应信封**:
+后端服务对 API 失败响应使用的统一三字段外层结构。
+_Avoid_: 业务错误、运行日志、观测追踪字段
+
+**API 错误映射**:
+API 层把服务层领域异常转换为 HTTP 状态码和错误响应信封的边界规则。
+_Avoid_: 服务层 HTTP 异常、通用业务错误
+
 **动作驱动 API**:
 由用户动作触发并由 Orchestrator 决定状态流转的主流程接口。
 _Avoid_: 自由 CRUD 编排、前端手动改状态
@@ -473,6 +485,22 @@ _Avoid_: 用户语言、学习进度展示
 - v0.1 的 **后端服务** 使用 Python 实现。
 - v0.1 的 **前端应用** 使用 React、Vite 和 TypeScript 实现。
 - v0.1 的 **API 契约** 以后端 FastAPI/Pydantic 产生的 OpenAPI schema 为源头。
+- **API 契约收口** 只覆盖已存在 API 响应契约的一致性，不新增跨域、中间件或部署拓扑能力。
+- **API 契约收口** 应先统一错误响应、补齐核心响应模型、导出 OpenAPI schema 并对照前端类型，再进入多模块动态路径规划。
+- v0.1 的 **错误响应信封** 固定为 `error`、`message` 和 `details` 三个字段。
+- **错误响应信封** 的 `error` 是稳定机器码，`message` 是可读说明，`details` 是结构化附加上下文。
+- HTTP 状态码表达传输层错误族；**错误响应信封** 的 `error` 机器码表达产品/API 契约层原因。
+- 同一个 HTTP 状态码可以对应多个稳定 `error` 机器码，前端不能解析 `message` 作为分支依据。
+- **错误响应信封** 的 `details` 外层固定为对象，内部结构由对应的 `error` 机器码定义。
+- 非校验类错误不应伪装成 `details.violations`；没有附加上下文时使用空对象。
+- `timestamp`、`path` 和 `requestId` 不属于 v0.1 **错误响应信封** 的必填字段，后置到观测或部署硬化阶段。
+- 服务层应保留表达流程或领域语义的专用异常；**API 错误映射** 负责把它们转换为 HTTP 状态码和 `error` 机器码。
+- 服务层不应抛出绑定 HTTP 状态码或错误响应信封的通用 API 异常。
+- `NOT_FOUND` 类 `error` 机器码应按公开 API 资源类型命名，不能暴露 ORM 模型或数据库表名。
+- 状态冲突类 409 的 `error` 机器码应按 **动作驱动 API** 的动作或流程语义命名，不能统一为 `CONFLICT`。
+- 422 的 `error` 机器码应按修复责任区分请求结构校验、建档语义校验和 code_lab 预筛选拒绝。
+- 503 的 `error` 机器码应按公开产品能力边界命名，不能暴露具体模型名、内部地址或凭证配置。
+- `error` 机器码应集中定义并由异常映射、路由和测试共用，不能在多处手写字符串。
 - v0.1 的主学习闭环使用 **动作驱动 API**，由 Orchestrator 控制状态流转。
 - v0.1 的核心前端页面为 **起始页**、**学习页** 和 **路径页**。
 - 学生画像在 **学习页** 或 **路径页** 中嵌入展示，不单独成页。
@@ -576,7 +604,7 @@ _Avoid_: 用户语言、学习进度展示
 - **代码提交尝试记录** 的拒绝原因必须使用稳定拒绝码，详细违规项以稳定结构保存，但不能替代稳定拒绝码。
 - **代码提交尝试记录** 的拒绝码至少包括 `invalid_syntax`、`unsupported_top_level_construct`、`wrong_function_name`、`wrong_parameter_list`、`disallowed_import`、`disallowed_call`、`disallowed_name`、`normalization_failed` 和 `static_validation_failed`。
 - **代码提交尝试记录** 的详细违规项必须包含稳定错误码、可展示消息、行号和列号；拒绝码取主错误，详细违规项保留完整错误列表。
-- **判题输入预筛选拒绝** 的 HTTP 顶层错误码固定为 `CODE_LAB_SUBMISSION_VALIDATION_FAILED`，细粒度原因由 **代码提交尝试记录** 的拒绝码和详细违规项表达。
+- **判题输入预筛选拒绝** 的 HTTP error 机器码固定为 `CODE_LAB_SUBMISSION_VALIDATION_FAILED`，细粒度原因由 **代码提交尝试记录** 的拒绝码和详细违规项表达。
 - 被接受的 **代码提交尝试记录** 最多对应一个 **规范化提交快照**；被拒绝的 **代码提交尝试记录** 不得对应 **规范化提交快照**。
 - **规范化提交快照** 必须引用来源 **代码提交尝试记录**，并保持原始代码、输入形态和规范化版本一致。
 - 每个 **最小代码实操** 必须包含 1 组标准示例和至少 2 组 **变异用例**，任一失败都必须判定为未通过。
@@ -625,7 +653,7 @@ _Avoid_: 用户语言、学习进度展示
 - **判题健康检查** 的 `piston_version` 是可选诊断字段，缺失时为 null，不影响门控结论。
 - **前端应用** 提交 code_lab 时不能传 Piston 参数、语言或运行时版本；**后端服务** 根据 **资源项** 和 code_lab 定义选择 **判题运行时**。
 - **判题输入预筛选** 只用于拒绝明显不符合 code_lab 补全任务的提交，不构成安全边界。
-- **判题输入预筛选拒绝** 使用 HTTP 422 和 `validation_failed` 响应，不创建 **异步任务状态**，也不创建正式 code_lab 提交资源。
+- **判题输入预筛选拒绝** 使用 HTTP 422 和 `CODE_LAB_SUBMISSION_VALIDATION_FAILED` error 机器码，不创建 **异步任务状态**，也不创建正式 code_lab 提交资源。
 - **判题输入预筛选拒绝** 可以写入单独的审计记录，但不能混入 **判题结果**、**判题基础设施失败** 或 **学生画像** 证据链。
 - **判题执行引擎** 的容器隔离、网络禁用、资源限制和超时才是执行不可信代码的安全边界。
 - **后端服务** 负责判题请求超时、输出读取上限和结果 payload 校验；**判题执行引擎** 部署负责进程执行超时、CPU、内存、网络禁用和文件系统隔离。
@@ -720,6 +748,36 @@ _Avoid_: 用户语言、学习进度展示
 > **Dev:** "前端能不能把 practice_quiz 简写成 quiz？"
 > **Domain expert:** "不能。资源类型属于 **API 契约**，必须以后端 OpenAPI schema 为准。"
 >
+> **Dev:** "做 API 契约收口时，要不要顺手加 CORS 和启动失败结构化？"
+> **Domain expert:** "不要。**API 契约收口** 只处理已存在 HTTP API 响应的契约一致性；CORS 和启动失败属于部署硬化。"
+>
+> **Dev:** "错误响应信封要不要现在就带 timestamp、path 和 requestId？"
+> **Domain expert:** "不要。v0.1 的 **错误响应信封** 只固定 `error`、`message` 和 `details`；观测追踪字段后置。"
+>
+> **Dev:** "既然 HTTP 409 已经表示冲突，`error` 能不能统一写 `CONFLICT`？"
+> **Domain expert:** "不要。HTTP 状态码只表达错误族；`error` 必须表达稳定业务原因，例如 `PROFILING_ALREADY_COMPLETED`。"
+>
+> **Dev:** "所有错误的 `details` 里都要放 `violations` 吗？"
+> **Domain expert:** "不要。`details` 由 `error` 机器码定义；非校验类错误不能伪装成校验错误。"
+>
+> **Dev:** "服务层要不要直接抛 `ApiError(status_code, error)`，省得路由再映射？"
+> **Domain expert:** "不要。服务层保留领域异常，**API 错误映射** 统一转换为 HTTP 状态码和 **错误响应信封**。"
+>
+> **Dev:** "找不到资源时，`error` 统一写 `NOT_FOUND` 行不行？"
+> **Domain expert:** "不行。按公开 API 资源类型命名，例如 `LEARNING_SESSION_NOT_FOUND`；但不要暴露数据库表名。"
+>
+> **Dev:** "状态冲突都返回 `CONFLICT`，前端再看 message，行不行？"
+> **Domain expert:** "不行。409 的 `error` 要表达动作语义，例如 `PROFILING_ALREADY_COMPLETED` 或 `DIAGNOSIS_NOT_AVAILABLE`。"
+>
+> **Dev:** "所有 422 都统一成 `REQUEST_VALIDATION_FAILED`，行不行？"
+> **Domain expert:** "不行。请求结构错误、建档语义不可接受和 code_lab 预筛选拒绝的修复责任不同，必须使用不同 `error` 机器码。"
+>
+> **Dev:** "503 里要不要告诉前端具体模型名和内部 endpoint？"
+> **Domain expert:** "不要。503 的 `error` 按公开能力命名，例如 `PROFILE_ANALYSIS_UNAVAILABLE`；模型名和内部地址只进日志。"
+>
+> **Dev:** "`PROFILE_ANALYSIS_UNAVAILABLE` 这种机器码直接在路由和测试里手写行不行？"
+> **Domain expert:** "不要。`error` 机器码属于 **API 契约**，必须集中定义并由异常映射、路由和测试共用。"
+>
 > **Dev:** "前端能不能直接创建 learning pack，然后把 session 状态改成 awaiting feedback？"
 > **Domain expert:** "不能。主流程必须通过 **动作驱动 API** 进入 Orchestrator。"
 >
@@ -787,7 +845,7 @@ _Avoid_: 用户语言、学习进度展示
 > **Domain expert:** "不能。`input_mode` 描述代码形态，`rejected` 是处理状态；函数名错误可以是 `function_definition + rejected`，函数体里有危险调用可以是 `function_body + rejected`。"
 >
 > **Dev:** "HTTP 错误码要不要直接用 `wrong_function_name` 这种细粒度原因？"
-> **Domain expert:** "不要。HTTP 顶层错误码用 `CODE_LAB_SUBMISSION_VALIDATION_FAILED` 表达错误族；细粒度原因放在拒绝码和详细违规项里。"
+> **Domain expert:** "不要。HTTP error 机器码用 `CODE_LAB_SUBMISSION_VALIDATION_FAILED` 表达错误族；细粒度原因放在拒绝码和详细违规项里。"
 >
 > **Dev:** "资源生成失败时，要不要新增一个 ERROR 主状态？"
 > **Domain expert:** "不要。错误和重试可以作为附加状态，不扩大 v0.1 的 **主流程状态** 集合。"
@@ -889,7 +947,7 @@ _Avoid_: 用户语言、学习进度展示
 > **Domain expert:** "不能。AST 检查只是 **判题输入预筛选**；真正安全边界仍然是 **判题执行引擎** 的隔离、网络禁用、资源限制和超时。"
 >
 > **Dev:** "学生提交里包含 import os，静态预筛选失败了，要不要创建 code_lab submission 并标成 judge_failed？"
-> **Domain expert:** "不要。这是 **判题输入预筛选拒绝**，返回 HTTP 422 和 `validation_failed`，不创建正式提交资源或异步任务；需要审计时写单独记录。"
+> **Domain expert:** "不要。这是 **判题输入预筛选拒绝**，返回 HTTP 422 和 `CODE_LAB_SUBMISSION_VALIDATION_FAILED` error 机器码，不创建正式提交资源或异步任务；需要审计时写单独记录。"
 >
 > **Dev:** "CPU、内存、网络和输出限制都放 FastAPI 配置里吗？"
 > **Domain expert:** "不要混在一起。**后端服务** 负责请求超时、输出读取上限和结果校验；**判题执行引擎** 部署负责进程超时、CPU、内存、网络和文件系统隔离。"
@@ -959,6 +1017,16 @@ _Avoid_: 用户语言、学习进度展示
 - "运行数据" 可能被误解为可用内存或临时文件保存；已 resolved: v0.1 **运行数据** 使用 PostgreSQL 持久化。
 - "前端类型" 可能和后端 schema 漂移；已 resolved: v0.1 **API 契约** 以后端 FastAPI/Pydantic OpenAPI schema 为源头。
 - "API" 可能被误解为前端自由 CRUD 领域对象；已 resolved: 主学习闭环使用 **动作驱动 API**，状态流转由 Orchestrator 决定。
+- "API 契约收口" 可能被误解为包含 CORS、中间件和启动失败处理；已 resolved: 本阶段只处理已存在 HTTP API 响应契约，部署硬化后置。
+- "错误响应信封" 可能被误解为必须包含观测追踪字段；已 resolved: v0.1 只固定 `error`、`message` 和 `details` 三个字段。
+- "错误机器码" 可能被误解为 HTTP 状态码的一对一别名；已 resolved: HTTP 状态码表达错误族，`error` 机器码表达稳定业务原因。
+- "`details`" 可能被误解为所有错误都必须使用同一种内部结构；已 resolved: `details` 外层固定为对象，内部结构由 `error` 机器码定义。
+- "服务层错误" 可能被误解为应直接抛 HTTP/API 通用错误；已 resolved: 服务层保留领域异常，由 **API 错误映射** 转换到 HTTP 契约。
+- "`NOT_FOUND` 错误" 可能被误解为统一通用码或数据库表级码；已 resolved: 按公开 API 资源类型命名，不暴露 ORM 模型。
+- "409 冲突" 可能被误解为统一 `CONFLICT` 即可；已 resolved: 状态冲突按 **动作驱动 API** 的动作或流程语义命名。
+- "422 校验错误" 可能被误解为都属于请求结构错误；已 resolved: 按修复责任区分请求结构、建档语义和 code_lab 预筛选拒绝。
+- "503 外部依赖错误" 可能被误解为应暴露具体模型或内部服务；已 resolved: 按公开产品能力命名，运维细节留在日志。
+- "错误机器码" 可能被误解为可在各处手写字符串；已 resolved: 机器码属于 **API 契约**，应集中定义并复用。
 - "页面清单" 可能继续膨胀；已 resolved: v0.1 核心页面限定为 **起始页**、**学习页** 和 **路径页**。
 - "演示闭环完成" 可能被误解为需要新增主流程状态；已 resolved: 用 **学习向导下一步** 派生表达，不扩大 **主流程状态**。
 - "`nextAction`" 可能被误解为客户端可写状态；已 resolved: **下一步动作** 是 **后端服务** 派生的只读动作枚举。
@@ -971,7 +1039,7 @@ _Avoid_: 用户语言、学习进度展示
 - "提交审计" 可能被误解为复用正式 code_lab submission；已 resolved: 用 **代码提交尝试记录** 审计未进入判题的提交尝试，正式提交资源只保存已受理的 **规范化提交快照**。
 - "attempt 和 submission 的关系" 可能被误解为松散日志关系；已 resolved: 正式 **规范化提交快照** 必须引用来源 **代码提交尝试记录**，accepted attempt 最多对应一个 submission，rejected attempt 不得对应 submission。
 - "`input_mode`" 可能被误解为同时表达输入形态和处理结果；已 resolved: `input_mode` 只表达代码形态，处理结果由 `status` 表达，拒绝原因由稳定拒绝码和详细违规项表达。
-- "校验错误码" 可能被误解为 HTTP、数据库和展示层共用一套；已 resolved: HTTP 顶层错误码表达错误族，数据库拒绝码表达主规则原因，详细违规项表达可展示的具体规则命中。
+- "校验错误码" 可能被误解为 HTTP、数据库和展示层共用一套；已 resolved: HTTP error 机器码表达错误族，数据库拒绝码表达主规则原因，详细违规项表达可展示的具体规则命中。
 - "统一学习助手" 可能被误解为自由聊天产品；已 resolved: v0.1 主模式是状态驱动的 **学习向导**。
 - "练习页" 可能被误解为独立顶层页面；已 resolved: v0.1 使用 **代码实操步骤页** 表示 **学习页** 内部子视图，不新增第四个核心页面。
 - "流程状态" 可能被前端任务状态扩散；已 resolved: v0.1 **主流程状态** 固定为七个顶层状态。
@@ -996,7 +1064,7 @@ _Avoid_: 用户语言、学习进度展示
 - "异步任务状态" 可能被误解为 v0.1 必须引入后台 worker 或队列；已 resolved: v0.1 code_lab 判题可以同步桥接，但 API 保持轮询形态。
 - "本地后端开发" 可能被误解为必须启动所有依赖服务；已 resolved: 默认只要求 PostgreSQL，**代码实操案例** 判题链路单独启动 **判题执行引擎**。
 - "静态安全检查" 可能被误解为执行学生代码的安全边界；已 resolved: 用 **判题输入预筛选** 表示后端预检，真正安全边界在 **判题执行引擎**。
-- "静态校验失败" 可能被误解为 `judge_failed`；已 resolved: 用 **判题输入预筛选拒绝** 表示提交未进入正式判题流程，返回 `validation_failed`，不创建正式 code_lab 提交资源或异步任务。
+- "静态校验失败" 可能被误解为 `judge_failed`；已 resolved: 用 **判题输入预筛选拒绝** 表示提交未进入正式判题流程，返回 `CODE_LAB_SUBMISSION_VALIDATION_FAILED` error 机器码，不创建正式 code_lab 提交资源或异步任务。
 - "判题资源限制" 可能被误解为全部由后端配置承担；已 resolved: **后端服务** 和 **判题执行引擎** 部署分层承担不同限制。
 - "mistake_analysis" 可能被误解为常见错误总结；已 resolved: **错题卡点解析** 必须基于真实作答或明确错误证据。
 - "多次 code_lab 失败" 可能被误解为追加多个 **错题卡点解析**；已 resolved: 同一 **学习包** 中 **错题卡点解析** 表示当前需要看的解析，多次失败更新已有资源。
