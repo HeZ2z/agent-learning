@@ -189,6 +189,30 @@ Otherwise return `409 Conflict` for illegal workflow state or ownership mismatch
 - `POST /api/v1/learning-sessions` is not idempotent in v0.1. Repeating the request creates another session.
 - Do not silently create-or-reuse by `studentId`; v0.1 has no one-active-session-per-student rule.
 
+## Error Response Envelope
+
+All error responses follow a three-field envelope:
+
+```json
+{
+  "error": "MACHINE_CODE",
+  "message": "Human-readable description",
+  "details": {}
+}
+```
+
+- `error`: stable machine code, naming follows HTTP status hierarchy:
+  - `404` -- resource type (e.g. `LEARNING_SESSION_NOT_FOUND`)
+  - `409` -- action semantics (e.g. `PROFILING_ALREADY_COMPLETED`)
+  - `422` -- remediation responsibility (e.g. `REQUEST_VALIDATION_FAILED`, `PROFILING_MODULE_NOT_AVAILABLE`, `CODE_LAB_SUBMISSION_VALIDATION_FAILED`)
+  - `503` -- product capability (e.g. `PROFILE_ANALYSIS_UNAVAILABLE`, `CONVERSATION_UNAVAILABLE`)
+- `message`: human-readable description in Chinese
+- `details`: structured context as an object; structure defined by the corresponding `error` machine code; empty object when no additional context
+
+16 ErrorCode machine codes are centrally defined in `backend/app/api/error_codes.py`.
+
+Current API behavior is consistent with this contract.
+
 ## Frontend Guard
 
 The start page should disable the create-session control while the POST is in flight. Duplicate clicks are handled as a UI concern in v0.1, not by changing POST semantics.

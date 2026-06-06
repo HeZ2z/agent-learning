@@ -91,6 +91,17 @@
 - 🔜 **下一步** — 前端动态视觉增强（详见 [frontend-dynamic-visual-enhancement-impl-plan](./frontend-dynamic-visual-enhancement-impl-plan.md)）：11 种纯 CSS 微交互动效，CSS-first 策略，零动效库依赖。
 - 多模块动态路径规划 → 后续迭代
 
+### 已完成：API 契约收口
+
+- ErrorResponse 统一三字段信封：`error`（稳定机器码）、`message`（可读说明）、`details`（结构化上下文，外层固定为对象，无附加内容时使用空对象）
+- 16 个 ErrorCode 机器码集中定义在 `backend/app/api/error_codes.py`，按 HTTP 状态分层：404 按资源类型命名、409 按动作语义命名、422 按修复责任命名、503 按产品能力命名
+- 后端 7 个异常处理器覆盖 RequestValidationError、ProfilingSubmissionValidationError、CodeLabSubmissionValidationError、LLMProfileAnalysisError、ConversationUnavailableError、HTTPException、Exception
+- 新增 `ConversationUnavailableError` 替换 RuntimeError 作为对话不可用信号
+- 核心读端点和健康检查端点均有 response_model
+- OpenAPI schema 可通过 `uv run python scripts/export_openapi.py` 导出
+- 前端 `ApiError` 读取 `error` 字段（替代旧 `code`），`details` 泛化为 `Record<string, unknown>`
+- 后端 153 测试通过、前端 14 测试通过
+
 ## 暂不做的事
 
 - 不做资料研读页面。
@@ -104,5 +115,5 @@
 - ✅ 能从建档提交一路走到判题结果、错题解析、节点反馈、`demo_loop_completed`。
 - ✅ `profilingProvider` 在建档前返回 `null`，建档后返回当前画像来源，code_lab/节点反馈后继承。
 - ✅ LLM 成功、LLM 降级、LLM 严格模式异常路径均有测试覆盖。
-- ✅ 后端 87 passed、前端 13 passed；Alembic 迁移 SQL 可生成。
+- ✅ 后端 153 passed、前端 14 passed；Alembic 迁移 SQL 可生成。
 - ✅ 真实 PostgreSQL + Piston + 前端环境端到端可通过。
