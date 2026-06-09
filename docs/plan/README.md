@@ -2,6 +2,9 @@
 
 ## 当前阶段文档
 
+- [1.0 完整纵切十天实施计划](./v1-complete-vertical-10-day-plan.md)
+- [资料研读 1.0 实施计划](./material-study-v1-impl-plan.md)
+- [路径页与节点学习工作区实施计划](./path-page-node-workspace-impl-plan.md)
 - [code_lab 门禁后的演示闭环计划](./demo-loop-after-code-lab.md)
 - [code_lab 门禁后的演示闭环实施计划](./demo-loop-after-code-lab-impl-plan.md)
 - [演示闭环验收计划](./demo-loop-acceptance.md)
