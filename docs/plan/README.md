@@ -11,6 +11,7 @@
 - [学习页 NotebookLM 化与启动期健康检查计划](./learning-page-notebooklm-and-startup-health-plan.md)
 - [学习页练习子路由与节点反馈弹窗计划](./learn-practice-route-and-feedback-modal-plan.md)
 - [真实建档最小实现计划](./real-profiling-impl-plan.md)
+- [轻量用户身份入口与续学恢复实施计划](./lightweight-identity-entry-impl-plan.md)
 - [LLM 画像分析接入与画像来源追踪计划](./llm-profile-analysis-impl-plan.md)
 - [LLM 资源生成 Agent 接入实施计划](./llm-resource-generation-impl-plan.md)
 - [快速诊断 + 最小路径规划纵切实施计划](./diagnosis-path-planning-impl-plan.md)
