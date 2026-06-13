@@ -48,7 +48,7 @@ Style hints are not error modes. They describe passing submissions whose impleme
 ```json
 {
   "profileId": "profile_demo_001",
-  "studentId": "demo_student_001",
+  "studentId": "7e7f4c2e-2a9f-4fb7-98f0-a928f0e9d0b3",
   "learningSessionId": "session_demo_001",
   "version": 1,
   "summary": "该学生当前在树与二叉树的递归遍历上存在基例处理和空节点处理风险，适合先完成前序遍历补救节点。",
