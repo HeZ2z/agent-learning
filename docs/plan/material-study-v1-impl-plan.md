@@ -205,12 +205,12 @@ POST /api/v1/learning-sessions/{session_id}/material-session/backflow-signals/{s
   - 不孤立少于 300 字符的短段。
   - 超过 2000 字符按句号、分号或换行切分。
   - `segment_index` 从 0 连续编号，创建后不可变。
-- QA 检索门控：
-  - 有效分段数 `< 3` 返回 `material_too_short`。
-  - 问题 `< 10` 字符返回 `question_too_broad`。
-  - 规则检索 `topK=3`、`min_score=0.3`。
-  - 命中 0 返回 `insufficient_source`，不进入 LLM。
-  - 命中后 sourceRefs 由结构层根据命中分段生成，格式固定为 `material:{material_id}:segment:{segment_index}`；多个分段可返回多条 sourceRef，或使用 `material:{material_id}:segments:{segment_indices}`。
+- QA 检索策略（v1.0 实际实现 — **不再使用三门禁式拒绝状态**）：
+  - 规则检索 `topK=3`，按关键词重叠和长度惩罚计算相关性。
+  - **始终尝试回答**：即使检索命中 0 个分段，也不返回 `insufficient_source`，而是降级取材料前 `topK` 个分段（score=0.0）。
+  - 所有问题都进入 LLM 内容层；LLM 失败时走规则兜底回答，标记 `answerProvider=rule_fallback`。
+  - 不再使用 `material_too_short`、`question_too_broad`、`insufficient_source` 作为主展示门禁。
+  - sourceRefs 由结构层根据检索命中分段生成，格式固定为 `material:{material_id}:segment:{segment_index}`；多个分段可返回多条 sourceRef，或使用 `material:{material_id}:segments:{segment_indices}`。
   - sourceRefs 只能引用检索命中的 `segment_index`，不能由 LLM 生成或选择。
 
 ### 内容层降级
@@ -219,8 +219,10 @@ POST /api/v1/learning-sessions/{session_id}/material-session/backflow-signals/{s
   - 成功：`summaryStatus=ready`、`summaryProvider=llm`
   - 失败：前 200 字符规则摘要、`summaryProvider=rule_fallback`
 - QA：
-  - 检索门控 answered 后 LLM 失败，保持 `answerStatus=answered`
-  - 返回命中分段摘录，`answerProvider=rule_fallback`
+  - **所有问题始终进入 LLM 内容层**（无 `insufficient_source` / `question_too_broad` / `material_too_short` 门禁）
+  - LLM 成功返回 `answerStatus=answered`、`answerProvider=llm`
+  - LLM 失败时返回命中分段摘录，保持 `answerStatus=answered`、`answerProvider=rule_fallback`
+  - QA 内容层已接 **LLM text seam**（文本生成），不再复用 profile-analysis 的 JSON seam
 - 局部资源：
   - LLM 失败返回 `source_excerpt_card`
   - `localResourceProvider=rule_fallback`
@@ -251,8 +253,8 @@ POST /api/v1/learning-sessions/{session_id}/material-session/backflow-signals/{s
 - 同一文本分段多次结果一致。
 - 激活、切换、关闭、删除当前激活材料的状态变化。
 - 学生维度删除材料会清理所有引用该材料的 learning sessions，并脱敏相关 `AgentTrace` 和 `BackflowSignal`。
-- QA `answered`、`insufficient_source`、`question_too_broad`、`material_too_short`。
-- 非 `answered` QA 不写入 QA 历史，不占用最近 3 轮上下文。
+- QA 始终返回 `answered`，验证检索弱命中降级取前段的行为。
+- 所有 QA 都写入 QA 历史，最近 3 轮用于指代消解上下文。
 - LLM 摘要、QA、局部资源失败的规则兜底。
 - 回流候选计数、独立列表、confirm 幂等。
 - 节点反馈消费 `pending_signals` 的事务回滚和成功路径。
@@ -262,49 +264,58 @@ POST /api/v1/learning-sessions/{session_id}/material-session/backflow-signals/{s
 
 ### 功能结构
 
-建议新增功能切片：
+当前已实现的功能切片：
 
 ```text
-frontend/src/features/materialStudy/
-  api.ts
-  types.ts
-  MaterialLibraryPanel.tsx
-  MaterialSessionWorkspace.tsx
-  MaterialSummaryPanel.tsx
-  MaterialQuestionPanel.tsx
-  MaterialLocalResourcePanel.tsx
-  BackflowSignalPanel.tsx
+frontend/src/pages/MaterialStudyPage.tsx       # 资料研读页入口
+frontend/src/components/                        # 已实现组件（名称与实际文件对齐）
+  MaterialLibraryPanel.tsx                      # 左侧材料库面板
+  MaterialWorkspace.tsx                         # 资料研读工作区（中央+右侧）
+  MaterialSummaryPanel.tsx                      # 摘要面板
+  MaterialQuestionPanel.tsx                     # QA 面板（共享聊天组件）
+  MaterialContentPanel.tsx                      # 局部资源面板（原名 LocalResource）
+  BackflowSignalPanel.tsx                       # 回流信号面板
+  chat/
+    ChatPanelShell.tsx                          # 共享聊天外壳
+    ChatBubble.tsx                              # 消息气泡
+    ChatComposer.tsx                            # 消息输入框
+    InlineCitations.tsx                         # 行内引用渲染
+    useCitation.ts                              # 引用交互 hook
 ```
 
-页面入口可以放在 `src/pages/MaterialStudyPage.tsx`，并接入现有路由或主导航。
-
-### React 实现要求
+### React 实现要求（当前已落地）
 
 按 React 最佳实践控制性能和状态边界：
 
-- API 客户端和 UI 组件分离，传输类型来自后端 OpenAPI 或共享类型。
+- API 客户端和 UI 组件分离，传输类型来自共享类型定义。
 - 进入资料研读页时并行拉取材料列表和 `material-session` 主投影，避免 waterfall。
 - 候选信号列表使用独立请求，只在 `candidateSignalCount > 0`、QA、局部资源生成、confirm 后刷新，避免首屏无条件串行拉取候选列表。
 - 不在浏览器重建业务状态机；以 `material-session.status`、`summaryStatus`、`answerStatus` 等后端字段驱动 UI。
-- 大段材料分段列表使用折叠或虚拟化前的轻量分页展示，避免一次渲染过多正文。
+- 大段材料分段列表使用折叠或轻量分页展示，避免一次渲染过多正文。
 - 用 `useMemo` 派生按钮可用性和状态标签，不用 effect 同步派生状态。
 - 交互型请求使用明确 loading/error 状态，失败文案转换成学生可理解语言。
 - 不新增全局状态管理库。
 
-### UI 行为
+### UI 行为（当前已落地）
 
 - 材料库：
-  - 上传 text；若本阶段启用 PDF 纯文本抽取，则同时提供 PDF 上传。
+  - 上传 text。
   - 展示材料元数据、summaryStatus、segmentCount、createdAt。
   - 删除前确认；删除当前激活材料后回到选择态。
 - 研读空间：
   - `no_active_material` 显示材料选择和上传入口。
-  - `active` 显示摘要、QA、局部资源、候选信号提示。
+  - `active` 显示摘要、QA（中央区+双气泡消息流）、局部资源、候选信号提示。
   - `candidateSignalCount > 0` 时展示候选提示，点击后拉取候选列表。
-- QA：
-  - `answered` 展示答案和 sourceRefs。
-  - `insufficient_source` 展示“当前材料中没有足够依据”。
-  - 非 answered 不追加到最近 QA 展示窗口。
+- 中央区视觉（当前已实现）：
+  - 资料研读中央区与学习页中央区共享同一套聊天组件：
+    - `ChatPanelShell` — 聊天外壳（标题栏 + 消息列表 + 输入区）
+    - `ChatBubble` — 双气泡消息流（user / assistant 两种角色）
+    - `ChatComposer` — 受控输入框（Enter 提交 + 按钮）
+  - `ConversationPanel.tsx`（学习页对话区）和 `MaterialQuestionPanel.tsx`（资料研读 QA 区）均导入并使用这三个组件。
+  - 引用交互采用 **NotebookLM 式**：
+    - 引用来源为当前材料：scroll + 高亮目标分段
+    - 引用来源为非当前材料：切换材料 → scroll + 高亮目标分段
+  - **第一版不做**：modal、hover preview、drawer、deep link
 - 局部资源：
   - LLM 失败时展示来源摘录卡。
   - 明确不展示为主学习包资源。
@@ -314,10 +325,10 @@ frontend/src/features/materialStudy/
 资料研读 1.0 至少保留 8 条回归脚本。PDF 场景只有在本阶段实现 PDF 纯文本抽取时进入必跑脚本；如果本阶段不实现 PDF，则用材料数量上限脚本替代第 2 条，PDF 脚本移入可选加分验收。
 
 1. 文本材料上传成功：结构层同步完成归一化、截断、分段，`summaryStatus=not_generated`。
-2. PDF 提取失败或材料数量上限：实现 PDF 时验证 `MATERIAL_TEXT_EXTRACTION_FAILED` 不创建材料；不实现 PDF 时验证第 51 份材料上传返回 `MATERIAL_LIMIT_EXCEEDED`。
+2. 材料数量上限：第 51 份材料上传返回 `MATERIAL_LIMIT_EXCEEDED`。
 3. 激活材料：`material-session.status=active`，返回分段、最近 QA 窗口、`candidateSignalCount`。
-4. QA answered：检索命中，返回 `answerStatus=answered`、结构层 sourceRefs，写 QA 历史。
-5. QA insufficient_source：检索不到，不进入 LLM，不写 QA 历史，不触发候选。
+4. QA answered（检索命中）：返回 `answerStatus=answered`、结构层 sourceRefs，写 QA 历史。
+5. QA answered（弱检索兜底）：检索命中 0 段时降级取前 `topK` 段，仍返回 `answerStatus=answered`，`answerProvider=rule_fallback`。
 6. 局部资源 LLM 失败：返回 `source_excerpt_card`，`localResourceProvider=rule_fallback`。
 7. 回流信号确认幂等：重复 confirm 不重复写 `pending_signals` 或 Agent 痕迹。
 8. 节点反馈消费弱信号：同一事务写画像、写画像更新痕迹、清空 `pending_signals`。
@@ -357,3 +368,23 @@ pnpm build
 ```
 
 如果某项命令在当前环境不可用，应在交付说明中写明原因和剩余风险。
+
+## 当前实现状态
+
+### 已实现
+
+- 学生维度材料库：上传 text、列表、详情元数据、删除、50 份上限
+- 学习会话维度 material-session：激活、关闭、读取当前状态
+- 结构层：文本输入校验、50000 字符上限、500 字符最小门槛、规则分段
+- 内容层：摘要、QA（始终尝试回答，无拒绝态门禁）、局部资源
+- LLM text seam：所有内容层调用，schema 校验 + 规则兜底
+- 回流信号：规则计数、独立列表、幂等 confirm、写入 `pending_signals`
+- 节点反馈消费弱信号：同一事务写入画像 + 痕迹 + 清空
+- 前端资料研读页：材料库面板、工作区、中央区 QA（共享 ChatPanelShell/ChatBubble/ChatComposer）、NotebookLM 式引用交互
+- 后端 + 前端测试均已通过
+
+### 待验收 / 待补
+
+- 材料数量上限跨学生激活拒绝等边界验证的回归覆盖率
+- 节点反馈消费弱信号事务在端到端链路中的手工验收
+- 剩余 8 条验收脚本的端到端回归执行

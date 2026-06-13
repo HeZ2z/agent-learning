@@ -1,5 +1,9 @@
 # Implementation Plan: 真实建档最小实现
 
+> **历史状态说明**：本文档追溯 v0.1 从"固定演示学习包"到 `POST /profiling-submissions` 真实建档的过渡实现。当前建档流程已成主链路一部分（`POST /identity` → path page → profiling → diagnosis → path → learning）。
+>
+> 文中 `demo_student`、`LearnPage` 等引用属于当时实现上下文，保留供历史追溯，**不应作为当前验收的唯一依据**。当前路由模型见 `frontend/README.md`，身份 seam 见 ADR-0020。
+
 ## Overview
 
 把当前硬编码的 `create_starter_learning_session()` 拆成真实建档入口：

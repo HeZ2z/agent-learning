@@ -2,9 +2,18 @@
 
 ## Purpose
 
-The start page creates the top-level learning session resource through the backend API. Profiling evidence is submitted separately via a sub-resource endpoint. This keeps the v0.1 resource hierarchy complete and separates session creation from profile generation.
+The learning session is the top-level runtime container for one student's study flow. It is created **within the path page flow** after identity is established — not from the start page. The session lifecycle covers profiling, diagnosis, path planning, resource generation, learning, practice, and node feedback.
 
 The notebook-like learning page uses an additional workspace subresource documented in [v0.1 Learning Workspace API](./learning-workspace-api-v0.1.md). This document remains the canonical contract for session lifecycle, profiling, code-lab, and node-feedback actions.
+
+### Identity Prerequisite
+
+Before any learning session can be created, the student must have an identity via the lightweight identity seam:
+
+- `POST /identity` — create or restore identity (name + optional PIN)
+- `GET /users/{id}/resume-context` — read-only resumption entry, returns `{ hasSession, sessionId?, nextAction?, nextActionTargetNodeId? }`
+
+The identity seam is defined in [ADR-0020](../adr/0020-lightweight-identity-entry.md). All session operations require an existing `studentId` obtained from identity creation or restoration.
 
 ## API Shape
 
@@ -25,9 +34,11 @@ GET  /api/v1/code-lab-submissions/{submissionId}
 
 ```json
 {
-  "studentId": "demo_student"
+  "studentId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
 }
 ```
+
+`studentId` is the shared public ID from the identity seam (`POST /identity`), where User and Student share the same ID 1:1. The frontend calls this endpoint from the **path page** pre-provisioning flow, not from the start page.
 
 ### Response
 
@@ -36,7 +47,7 @@ GET  /api/v1/code-lab-submissions/{submissionId}
 ```json
 {
   "sessionId": "b1a2c3d4-e5f6-7890-abcd-ef1234567890",
-  "studentId": "demo_student",
+  "studentId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
   "state": "IDLE",
   "currentProfileId": null,
   "currentLearningPathId": null,
@@ -46,7 +57,11 @@ GET  /api/v1/code-lab-submissions/{submissionId}
 }
 ```
 
-The session starts in `IDLE` state with no profile, path, or pack. The Orchestrator derives `nextAction: submit_profiling` to guide the frontend to the profiling page.
+The session starts in `IDLE` state with no profile, path, or pack. The Orchestrator derives `nextAction: submit_profiling` to guide the frontend to the path page's built-in profiling wizard.
+
+### Conflict
+
+If the student already has an active learning session, the API returns `409 Conflict` with error code `ACTIVE_LEARNING_SESSION_ALREADY_EXISTS`. Each student has at most one active learning session at a time. The frontend should use the existing session via `resume-context` rather than attempting to create a new one.
 
 ## Submit Profiling
 
@@ -88,7 +103,7 @@ The session starts in `IDLE` state with no profile, path, or pack. The Orchestra
   "learningPackId": "b2c3d4e5-f6a7-8901-bcde-f12345678902",
   "session": {
     "sessionId": "b1a2c3d4-e5f6-7890-abcd-ef1234567890",
-    "studentId": "demo_student",
+    "studentId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "state": "AWAITING_FEEDBACK",
     "currentProfileId": "f4a78f18-07e2-41d9-a3f3-7fa8771288e0",
     "currentLearningPathId": "a1b2c3d4-e5f6-7890-abcd-ef1234567891",
@@ -186,8 +201,8 @@ Otherwise return `409 Conflict` for illegal workflow state or ownership mismatch
 ## General Error Rules
 
 - Return `422 Unprocessable Entity` for invalid request shape.
-- `POST /api/v1/learning-sessions` is not idempotent in v0.1. Repeating the request creates another session.
-- Do not silently create-or-reuse by `studentId`; v0.1 has no one-active-session-per-student rule.
+- `POST /api/v1/learning-sessions` returns `409 Conflict` with `ACTIVE_LEARNING_SESSION_ALREADY_EXISTS` if the student already has a session. The frontend should resume the existing session via `resume-context`.
+- One active learning session per student. Create-vs-resume is handled by `POST /identity`, not by the session creation endpoint.
 
 ## Error Response Envelope
 
@@ -215,11 +230,15 @@ Current API behavior is consistent with this contract.
 
 ## Frontend Guard
 
-The start page should disable the create-session control while the POST is in flight. Duplicate clicks are handled as a UI concern in v0.1, not by changing POST semantics.
+The path page should disable the create-session control while the POST is in flight. Duplicate clicks are handled as a UI concern in v0.1, not by changing POST semantics. After identity is restored via `resume-context`, if `hasSession=true` the path page should skip session creation entirely and proceed to the existing session's `nextAction`.
 
-## Non-goals
+## Non-goals (v0.1 边界)
 
-- No full account system in v0.1.
+- No full account system (JWT/OAuth/email/password).
 - No multi-turn profiling conversation.
-- No LLM diagnosis, path planning, or resource generation (only profile analysis).
+- No LLM diagnosis or path planning（diagnosis 与 path planning 仍为规则实现）。
 - No public profile-version history API.
+
+> **已超出 v0.1 原始边界的能力**（后续迭代已接入）：
+> - **LLM 资源生成 Agent** — 包级结构化输出 + 整包 static 回退
+> - **资料研读 LLM text seam** — 摘要、QA、局部资源的内容层 LLM 调用
