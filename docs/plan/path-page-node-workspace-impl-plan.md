@@ -1,6 +1,6 @@
 # 路径页与节点学习工作区实施计划
 
-> **状态说明**：本计划描述的前端路由收口（路径页拥有 pre-path 状态）、学习页由路径节点打开、路径节点练习和达标门禁已基本实现。资料研读视觉复用（`ChatPanelShell`/`ChatBubble`/`ChatComposer` 共享）已在学习页和资料研读页之间落地。
+> **状态**: 已完成（2026-06-22 评估）。前端路由收口（路径页拥有 pre-path 状态）、学习页由路径节点打开（`open_node` 懒生成学习包）、路径节点练习和达标门禁已实现。`PathPage`、`PathNodeLearningPage`、`PathNodePracticePage` 均已落地。资料研读视觉复用（`ChatPanelShell`/`ChatBubble`/`ChatComposer` 共享）已在学习页和资料研读页之间落地。
 >
 > 本计划仍作为节点推进模型和 API 契约的主要事实源。
 

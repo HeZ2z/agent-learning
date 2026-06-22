@@ -1,6 +1,6 @@
 # 1.0 全量 11 节点路径与课程事实源建设计划
 
-> **更新说明（ADR-0022 后）**：本文保留 11 节点名单、课程事实源建设和阶段脉络。学习包结构生成的最新实现口径以 [课程事实源驱动学习包结构实施计划](./course-fact-driven-learning-pack-structure-plan.md) 为准：`resourceTemplateRefs` 先产出 typed `ResourceTemplateAnchor`，学习包生成消费 anchor，不再把 `resourceTemplateRefs` 或模块名直接传给 `generate_initial_pack()`。
+> **状态**: 已完成（2026-06-22 评估）。`CourseFactLoader.node_count == 11` 通过测试断言，`PathPlanningService` 生成全量 11 节点路径，后端 329 测试覆盖五模块完整性、节点唯一性、source refs 完整性。学习包结构生成的最新实现口径以 [课程事实源驱动学习包结构实施计划](./course-fact-driven-learning-pack-structure-plan.md) 为准：`resourceTemplateRefs` 先产出 typed `ResourceTemplateAnchor`，学习包生成消费 anchor，不再把 `resourceTemplateRefs` 或模块名直接传给 `generate_initial_pack()`。
 
 ## 目标
 

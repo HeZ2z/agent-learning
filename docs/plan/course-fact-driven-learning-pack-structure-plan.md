@@ -1,5 +1,7 @@
 # Implementation Plan: 课程事实源驱动学习包结构
 
+> **状态**: 核心已完成 / 待收尾（2026-06-22 评估）。Phase 1-4（typed anchor、模块名移除、懒生成 open_node、code_case seam 回归保护）已落地并有测试覆盖。剩余缺口：代码练习题面、starter code、样例、语言选择、运行尝试这条纵切尚未实现。
+>
 > 本计划承接 `CONTEXT.md` 和 ADR-0022：学习包结构由课程事实源资源模板引用决定，先落 typed anchor 和静态校验，再移除模块名硬编码，最后实现学习节点打开时懒生成学习包。
 
 ## 目标
