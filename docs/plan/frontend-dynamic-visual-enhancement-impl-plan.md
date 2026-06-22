@@ -1,5 +1,7 @@
 # Implementation Plan: 前端动态视觉增强
 
+> **状态**: 待实施 / 已延期（2026-06-22 评估）。当前优先级应为 Day 9 端到端验收与 Day 10 演示封版，本计划属于能力扩张，暂不推进。
+
 ## Overview
 
 在已完成的设计 Token 体系、CSS Modules 拆分、Hook 重构、Dialog Primitive 和交互升级基础上，为前端 6 个页面添加 11 种纯 CSS 驱动的微交互动效。采用 CSS-first 策略——除打字机效果外全部用 CSS transition/animation/keyframes 实现，零动效库依赖。仅 `<TypewriterText>` 需要 JS 计时器抽成独立组件。

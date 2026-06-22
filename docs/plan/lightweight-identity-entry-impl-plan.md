@@ -1,5 +1,7 @@
 # 轻量用户身份入口与续学恢复实施计划
 
+> **状态**: 已完成（2026-06-22 评估）。实现侧有 `POST /identity`（create-vs-restore 自动判定）、`GET /users/{id}/resume-context`、`GET /users/{id}`、`POST/PUT/DELETE /users/{id}/pin`。前端 `StartPage` 姓名 + PIN 入口、`UserProfilePage` PIN 管理均已落地。
+
 ## 背景
 
 当前前端起始页仍然依赖固定 `demo-student-408` 创建学习会话，身份入口并不存在真实的 **轻量用户身份** seam：

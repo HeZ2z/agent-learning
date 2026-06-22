@@ -1,5 +1,7 @@
 # Implementation Plan: code_lab 门禁后的演示闭环
 
+> **状态**: 已完成（2026-06-22 评估）。实现侧已有代码和测试证据：code_lab 判题、错题解析、节点反馈、画像更新、nextAction 推荐链全部落地，相关 code_lab 回归测试已覆盖/历史通过。详见 [演示闭环验收计划](./demo-loop-acceptance.md)。
+
 ## Overview
 
 Implement the 5-step demo loop after code_lab gate: mistake_analysis auto-generation, nextAction derivation, resource completion, node feedback with bundled resource feedback, and profile update. This covers backend services/routes + frontend UI.
