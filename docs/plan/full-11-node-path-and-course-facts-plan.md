@@ -1,5 +1,7 @@
 # 1.0 全量 11 节点路径与课程事实源建设计划
 
+> **更新说明（ADR-0022 后）**：本文保留 11 节点名单、课程事实源建设和阶段脉络。学习包结构生成的最新实现口径以 [课程事实源驱动学习包结构实施计划](./course-fact-driven-learning-pack-structure-plan.md) 为准：`resourceTemplateRefs` 先产出 typed `ResourceTemplateAnchor`，学习包生成消费 anchor，不再把 `resourceTemplateRefs` 或模块名直接传给 `generate_initial_pack()`。
+
 ## 目标
 
 把 1.0 主路径从当前单节点 preorder stub 扩展为可验收的全量 11 节点学习路径。路径规划仍保持规则化：全量生成节点，学生画像和诊断结果只影响排序、推荐位、节点状态初始化和路径理由，不裁剪节点集合。
