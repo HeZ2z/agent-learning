@@ -11,6 +11,7 @@
 ## 当前阶段文档
 
 - [1.0 完整纵切十天实施计划](./v1-complete-vertical-10-day-plan.md)
+- [课程事实源驱动学习包结构实施计划](./course-fact-driven-learning-pack-structure-plan.md)
 - [1.0 全量 11 节点路径与课程事实源建设计划](./full-11-node-path-and-course-facts-plan.md)
 - [资料研读 1.0 实施计划](./material-study-v1-impl-plan.md)
 - [路径页与节点学习工作区实施计划](./path-page-node-workspace-impl-plan.md)
