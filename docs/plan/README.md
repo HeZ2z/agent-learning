@@ -16,11 +16,12 @@
 
 ## 计划文档索引
 
-### 🚧 当前实施中（1 份）
+### 🚧 当前实施中（2 份）
 
 | 计划文件 | 状态 |
 |---|---|
 | [code_lab 练习样例与运行尝试实施计划](./code-lab-practice-runs-and-examples-plan.md) | 待实施；只服务深模块 code_lab，code_case 不接运行尝试 |
+| [学习页资源生成工作台实施计划](./resource-studio-impl-plan.md) | 待实施；右栏辅助资源、版本历史、typed citations、snippet 高亮 |
 
 ### ✅ 已完成（14 份）
 
