@@ -1,5 +1,7 @@
 # Adopt CSS Modules with a three-tier design token system and selective headless primitives
 
+**Status: superseded by ADR-0023**
+
 v0.1 frontend currently uses a single 980-line `styles.css` with ad-hoc CSS custom properties. As the number of pages and components grows, the lack of component-level style isolation and a coherent design token hierarchy causes browser-default form regression, class-definition drift, and inconsistent spacing/color usage across pages.
 
 We therefore adopt **CSS Modules** as the component styling mechanism (zero-config with Vite), establish a **three-tier design token system** (raw → semantic → selective component tokens, targeting 70–90 tokens total), and selectively introduce **headless primitive components** (Dialog, Tooltip, Select) from Radix UI or shadcn/ui for complex interactive patterns.
