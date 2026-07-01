@@ -5,6 +5,7 @@
 .claude/
 .vscode/
 .idea/
+.codex/
 
 # Tool config
 .omx/
