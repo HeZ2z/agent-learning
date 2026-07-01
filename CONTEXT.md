@@ -947,20 +947,28 @@ _Avoid_: 业务页面专属变量、全局样式扩散
 _Avoid_: 组件内自由硬编码动画参数
 
 **CSS Modules**:
-前端存量组件仍可保留的组件级样式隔离方案，新建或被触达的闭环 UI 单元应逐步迁移到 Tailwind CSS。
-_Avoid_: 新建默认样式方案、全站一次性重写
+前端旧样式体系中待迁出或删除的组件级样式隔离方案。
+_Avoid_: 新建默认样式方案、长期保留业务样式双轨
 
 **Primitive 组件**:
-只提供行为逻辑和无障碍支持、不绑定视觉样式的 headless UI 组件，如 Dialog、Tooltip、Select。优先采用 Radix/Shadcn 原语承载焦点管理、键盘导航和滚动锁等复杂交互。
-_Avoid_: 整套 UI 组件库、自带设计系统的组件
+前端应用中承载高频基础控件语义、变体和无障碍状态的可复用 UI 原语，如 Button、Badge、Input、Panel、Dialog。
+_Avoid_: 整套 UI 组件库、自带设计系统的组件、业务流程组件
 
 **Tailwind CSS**:
-前端新建和迁移中闭环 UI 单元的默认样式引擎，通过主题映射复用设计 Token 并在组件结构内组合样式。
+前端全量样式系统迁移的目标样式引擎，通过主题映射复用设计 Token，并在 React 组件结构内组合样式。
 _Avoid_: 随意硬编码工具类、脱离 Token 的临时尺寸和色值
 
 **Tailwind v4 CSS-first 配置**:
 前端 Tailwind 接入方式，使用官方 Vite 插件和 CSS `@theme` 映射现有设计 Token，不新增独立 `tailwind.config.js` 作为第二套样式事实源。
 _Avoid_: JS 配置优先、重复声明色板、脱离现有 tokens.css
+
+**Tailwind UI Primitive 规范**:
+全量 Tailwind 迁移后约束按钮、徽章、输入框、面板、弹窗和状态提示的密度、圆角、状态色、焦点环和禁用态的前端视觉规范。
+_Avoid_: 通用 SaaS 组件库风格、营销页视觉、每页自建控件变体
+
+**结构性图标**:
+前端用于表达导航、操作、状态和反馈的矢量图标，统一采用单一图标体系并通过设计 Token 控制尺寸和颜色。
+_Avoid_: emoji 作为系统图标、混用多套图标风格、不可主题化字符图标
 
 **Shadcn/Radix 原语**:
 用于弹窗、提示、表单控制、导航和其他复杂交互的可访问 headless primitive 组合，组件源码可按备考学习闭环语境定制。
@@ -2017,7 +2025,7 @@ _Avoid_: 用户语言、学习进度展示
 > **Domain expert:** "不要。code_lab **判题结果** 和 **节点反馈画像证据** 各写各的画像字段；节点反馈不能重复累计已经写入的 **错误模式标签** 或 **风格提示标签**。"
 
 > **Dev:** "我们是不是应该趁这次前端优化换成 Tailwind？"
-> **Domain expert:** "不要。现有 980 行 CSS 已有成体系的设计语言，Tailwind 迁移 diff 大且不提升设计质量。采用 **CSS Modules** 加三层 **设计 Token**，保留现有视觉风格。"
+> **Domain expert:** "可以，但不要换产品语气。采用 **Tailwind CSS** 全量迁移前端样式系统，继续用 **设计 Token** 作为主题事实源，保留状态驱动的学习向导信息架构。"
 
 > **Dev:** "要不要引入 Ant Design 统一按钮和表单样式？"
 > **Domain expert:** "不要。整套 UI 库会淹没现有极简工具风，bundle 体积也不适合两人团队 demo。复杂交互用 **Primitive 组件** 借无障碍实现，视觉仍由自己的 **组件 Token** 控制。"
@@ -2207,9 +2215,9 @@ _Avoid_: 用户语言、学习进度展示
 - "动态诊断题目作为 Stepperize 静态步骤" 可能把运行时题库误建模为编译期流程；已 resolved: **快速诊断答题流程迁移试点** 中 stepper 工具只管理题目索引与导航行为，后端题目列表和答案状态仍分别由诊断题获取接口与 `questionId -> answer` 状态承载。
 - "快速诊断试点先用原生 radio 过渡" 可能无法验证新交互原语；已 resolved: **快速诊断答题流程迁移试点** 直接采用 Radix RadioGroup 承载单选题选项的键盘导航、可见焦点和选中语义，视觉由 Tailwind 和项目 Token 控制。
 - "快速诊断试点引入 Shadcn CLI" 可能扩大配置变更面；已 resolved: 首个试点只引入 Radix primitive 与 Tailwind，手写项目内 **DiagnosisRadioGroup** 或页面内组合，暂不引入 Shadcn CLI、`components.json`、路径别名或 Shadcn 辅助依赖。
-- "Tailwind 迁移" 可能被误解为抛弃设计 Token 或一次性重写全站；已 resolved: 前端采用 Tailwind CSS + **Shadcn/Radix 原语** 作为后续默认架构，设计 Token 继续作为主题来源，存量 CSS Modules 和全局 CSS 按闭环 UI 单元渐进迁移。
+- "Tailwind 迁移" 可能被误解为抛弃设计 Token 或改成通用前端仪表盘；已 resolved: 前端采用 **Tailwind CSS** 全量迁移样式系统，设计 Token 继续作为主题来源，业务状态、学习向导信息架构和动作驱动 API 契约不变。
 - "Tailwind 配置" 可能被误解为新增 JS 配置事实源；已 resolved: 使用 **Tailwind v4 CSS-first 配置**，通过 `@theme` 映射现有 `--color-primary`、`--color-surface`、`--color-border`、`--radius-*`、`--shadow-*` 等 token。
-- "Tailwind @theme 首批映射" 可能被误解为全量搬运 70-90 个设计 Token；已 resolved: **快速诊断答题流程迁移试点** 只映射 15-20 个核心 token，优先覆盖颜色、圆角和阴影，间距先使用 Tailwind 默认 scale。
+- "Tailwind @theme 映射" 可能被误解为新增第二套样式事实源；已 resolved: 使用 **Tailwind v4 CSS-first 配置** 映射现有核心设计 Token，不新增独立 `tailwind.config.js` 作为优先事实源。
 - "快速诊断试点复用全局按钮 class" 可能保留对存量全局样式的强耦合；已 resolved: **快速诊断答题流程迁移试点** 的上一题、下一题和提交诊断按钮使用页面局部 Tailwind class 表达 hover、active、disabled、loading 和 focus-visible 状态，不复用 `.primary-button` 或 `.secondary-button`，也暂不抽全局 Button 组件。
 - "快速诊断试点复用 styles.css 业务类" 可能让试点仍受旧全局样式特异性影响；已 resolved: **快速诊断答题流程迁移试点** 中 `DiagnosisPage.tsx` 不再引用 `.page`、`.page__lead`、`.page__panel`、`.status-panel`、`.eyebrow`、`.option-chip`、`.diagnosis-*` 等存量业务类，但仍可依赖全局 reset、app shell 和设计 Token。
 - "快速诊断未答题提交" 可能被误解为强制逐题作答或弹窗报错；已 resolved: **诊断答题流程** 允许非最后一题跳过，最后一题未全部作答时禁用提交按钮，并在提交区就近提示未答数量；题号导航用 `aria-label` 标明已作答/未作答，未答状态使用琥珀色虚线边框和文字表达，不能只靠颜色表达。
@@ -2217,25 +2225,27 @@ _Avoid_: 用户语言、学习进度展示
 - "当前题同时未答" 可能造成当前态和未答态视觉冲突；已 resolved: 题号导航中当前态视觉优先级最高，当前题始终使用主蓝高亮；已答/未答视觉只在非当前题号上展示，当前题的作答状态通过 `aria-label`、题面选项和提交区提示表达。
 - "快速诊断下一题校验" 可能打断先易后难的备考作答策略；已 resolved: **诊断答题流程** 采用导航自由、提交把关原则，上一题/下一题只受物理边界限制，不受当前题是否作答影响；完整性校验只在最后提交动作处体现。
 - "诊断反馈模块" 可能同时指快速诊断、诊断解释输出、节点反馈或资源反馈；已 resolved: 首个迁移试点统一命名为 **快速诊断答题流程迁移试点**，范围限定在学生完成建档后、生成路径前的快速诊断作答交互。
+- "全量 Tailwind 重构" 可能被误解为允许重写学习流程；已 resolved: 全量迁移只改变样式系统和必要的展示结构，不能改变 **学习会话**、**学习向导下一步**、**学习路径**、节点可访问性、练习门禁或 API 调用语义。
+- "结构性图标" 可能被误解为继续使用 emoji 或多套图标；已 resolved: 前端全量迁移中采用 lucide-react 作为结构性图标体系，中文资源类型缩写徽章可保留为领域标签。
 
-- **前端应用** 后续默认使用 **Tailwind CSS** 组合样式，并保留设计 Token 到 Tailwind theme 的映射层；存量 **CSS Modules** 和全局 CSS 按闭环 UI 单元渐进迁移。
+- **前端应用** 目标样式系统全量使用 **Tailwind CSS** 组合样式，并保留设计 Token 到 Tailwind theme 的映射层；存量 **CSS Modules** 和全局业务 CSS 应被迁出或删除。
 - **设计 Token** 分三层：**原始 Token** → **语义 Token** → **组件 Token**，v0.1 采用克制版三层体系，目标 70-90 个 token。
 - **Motion Token** 分为基础时长/缓动 token 和语义 transition token（如 `--transition-color`、`--transition-modal`），所有动画必须遵守 `prefers-reduced-motion`。
 - **组件 Token** 只给按钮、卡片/面板、输入框、选项 chip、弹窗、状态徽章等高频基础组件建立，不给每个业务页面单独建 token。
-- **Primitive 组件** 用于复杂交互场景（Dialog、Tooltip、Select），优先采用 **Shadcn/Radix 原语** 承载无障碍行为，视觉由项目自身 Token 和 Tailwind theme 控制。
+- **Primitive 组件** 用于高频基础 UI 和复杂交互场景，使用 `clsx`、`tailwind-merge` 和 `class-variance-authority` 管理 Tailwind class 组合与变体；视觉由项目自身 Token 和 Tailwind theme 控制。
 - **Dialog Primitive** 是 **Primitive 组件** 的一种，供 **节点反馈弹窗**、诊断结果摘要、确认操作等场景复用。
 - **建档向导** 是 **建档问卷** 的分步化交互改造，不改变 **建档画像证据** 的提交语义和 API 契约。
 - **诊断答题流程** 是 **快速诊断** 的逐题流程化交互改造，不改变 **半固定题库** 的选题规则和诊断提交语义。
 - **快速诊断答题流程迁移试点** 是 Tailwind CSS + **Shadcn/Radix 原语** + 局部 stepper 工具的首个迁移验证单元，不能改动诊断题获取、诊断提交或路径生成语义。
 - **工程化表达** 应被转换为用户语言；`AWAITING_FEEDBACK` 显示为"待完成反馈"，UUID 不作为首屏强信息，LLM 失败信息折叠为"已切换到内置资源"。
 
-- **动态视觉增强** 采用 CSS-first 策略：所有动效优先用 CSS transition/animation/keyframes 实现，仅在需要真实状态驱动时引入 JS（如 **打字机效果** 的逐字计时器）。不引入动效库。
-- **发光按钮** 应用于全页面的主行动按钮（创建会话、提交建档、提交诊断、提交反馈、提交 code lab）。次级按钮使用边框变色反馈。
+- **动态视觉增强** 采用 CSS-first 策略：全量 Tailwind 迁移后优先由 Tailwind class、UI primitive 变体和少量全局 reduced-motion 规则承载，仅在需要真实状态驱动时引入 JS（如 **打字机效果** 的逐字计时器）。不引入动效库。
+- **发光按钮** 作为旧动态视觉增强风格保留其交互原则，但具体实现应迁入 Button primitive 的 Tailwind variant。
 - **弹性 Chip** 应用于 **建档页** 和 **诊断页** 的选项交互，spring 缓动提升触感。
 - **脉冲指示** 应用于 **学习工作台** 的异步任务进行中状态（判题中）。**弹入徽章** 用于画像版本更新、路径重规划的提示。
 - **骨架屏** 应用于全页面的数据加载占位，由 React 组件根据 loading 状态切换渲染，动画本身纯 CSS shimmer。
 - **逐项入场** 应用于 **学习工作台** 资源列表和 **路径页** 学习节点时间线，仅首次加载触发，使用 `--stagger-delay` token 控制延迟阶梯。
 - **打字机效果** 只用于 AI 生成的画像摘要和诊断结论，使用固定高度容器包裹文本区域，按钮置于容器外静止不跟随跳动。支持 `prefers-reduced-motion` 下直接显示全文。
 - **状态流转线** 应用于 **学习工作台** 和 **路径页**，实时反映主学习闭环进度（建档 → 诊断 → 学习 → 待反馈 → 完成）。
-- **毛玻璃卡片** 应用于 **路径页** 的学习包摘要和画像信息展示，在渐变背景上提供层次感。
+- **毛玻璃卡片** 作为旧动态视觉增强风格保留其层次表达原则；全量 Tailwind 迁移后不要求保留原 CSS 类或逐像素视觉。
 - 所有 **动态视觉增强** 效果必须遵守 `prefers-reduced-motion` 全局降级规则：`animation-duration: 0.01ms`、`transition-duration: 0.01ms`。**打字机效果** 降级时直接显示全文去除光标。
