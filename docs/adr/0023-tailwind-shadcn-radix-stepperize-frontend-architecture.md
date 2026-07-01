@@ -1,5 +1,7 @@
 # Adopt Tailwind CSS with Shadcn/Radix primitives and Stepperize for local UI flows
 
+**Status: superseded by ADR-0026**
+
 The frontend usability work for the 408 exam-prep learning loop now needs faster iteration on dense, stateful interaction surfaces than the earlier CSS Modules direction provides. We adopt Tailwind CSS as the forward style engine, keep design tokens as the theme source, and use Shadcn/Radix primitives for accessible interaction behavior. Stepperize or equivalent stepper tooling may be used only for local UI step control such as profiling wizards, diagnosis question flow, or confirmation dialogs; it must not own the main learning-loop state, path-node unlock semantics, next actions, exercise gates, or student profile updates.
 
 Tailwind integration uses the v4 CSS-first path with the official Vite plugin. Existing CSS custom-property tokens remain the source of truth; Tailwind `@theme` variables map to the current token names such as `--color-primary`, `--color-surface`, `--color-border`, `--radius-lg`, and `--shadow-card` instead of introducing a second color or spacing system.
