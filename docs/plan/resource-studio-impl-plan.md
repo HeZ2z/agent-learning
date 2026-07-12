@@ -9,26 +9,45 @@
 在学习页为当前学习节点提供节点级资源生成工作台，支持：
 
 - `mistake_analysis`：证据驱动的错题卡点解析。
+- `knowledge_structure`：基于课程事实源节点关系的确定性知识结构视图。
 - `review_outline`：复习提纲。
 - `flash_cards`：速记卡片。
 - `weakness_list`：薄弱点清单。
-- `knowledge_structure`：基于课程事实源节点关系的确定性知识结构视图。
+- `concept_explanation`：学习页或学习向导对话触发生成的补充讲解卡。
 
 右栏辅助资源采用按需生成、完整版本历史、强类型 citation 和 snippet 高亮定位。它们不进入 `currentLearningPack.resources`，而通过学习节点级 `resourceStudio` 投影暴露。
 
+`weakness_list` 额外提供到 **专项练习** 的转化能力：薄弱点条目通过受控标签匹配已审核的外部题源导入池题目，创建独立于学习包资源列表的 `code_lab` 型专项练习任务。没有匹配题时返回受控失败，不推荐外链、不运行时爬题、不临时生成测验题。
+
 1.0 最小可执行范围先支持 **结构化知识库来源分段**。`certified_material` 仍是领域目标，但当前没有实现；除非 Phase 0 同步落认证资料加载器，否则本计划的实现阶段不得返回 `sourceType="certified_material"`。
+
+## 辅助资源工作台体系核心清单
+
+以下清单是资源生成工作台 6 个核心模块的规范命名、代码标识符、终端展现形态和核心业务定位。后续 API schema、前端组件和验收用例应以此表为准。
+
+| 规范命名 | 代码标识符 | 终端展现形态 (UI/交互) | 核心业务定位 |
+| --- | --- | --- | --- |
+| **错题卡点解析** | **`mistake_analysis`** | **个性化诊断报告** | 强依赖用户真实代码练习记录的专属分析。 |
+| **知识结构视图** | **`knowledge_structure`** | **思维导图** / **信息图** | 基于系统既定拓扑数据的可视化呈现，支持前端视图布局切换。 |
+| **复习提纲** | **`review_outline`** | 骨架化**演示文稿**大纲 | 提供宏观视角的知识脉络，用于考前快速扫读与知识面盘点。 |
+| **速记卡片** | **`flash_cards`** | 正反**闪卡**（内含**数据表格**） | 用于离散关键概念的快速记忆，在多对象对比时通过表格呈现。 |
+| **薄弱点清单** | **`weakness_list`** | **结构化清单**（带**专项练习**转化入口） | 结合用户行为标签推演出的短板合集，提供一键生成专项练习的二次交互。 |
+| **补充讲解卡** | **`concept_explanation`** | **深度讲解型补充卡** | 依托学习页或学习向导对话等独立入口触发，专攻复杂逻辑的定制化深度精讲。 |
 
 ## 非目标
 
 - 不把右栏辅助资源塞进 `ResourceType.EXTRA`。
 - 不把右栏辅助资源加入 `currentLearningPack.resources`。
 - 不让学习页资源生成工作台读取资料研读上传材料或资料研读局部资源。
-- 不为 `review_outline`、`flash_cards`、`weakness_list` 做静态兜底。
+- 不为 `review_outline`、`flash_cards`、`weakness_list`、`concept_explanation` 做静态兜底。
 - 不做 PDF 坐标、绝对字符偏移或源文档编辑后的实时 citation 重算。
 - 不在 1.0 中删除辅助资源历史版本。
 - 不把 `personalized_note` 复制到来源阅读面板 source segments；它继续是 `currentLearningPack.resources` 的核心资源和单一事实源。
 - 不在 Phase 0 之前实现依赖 citation 的 LLM 辅助资源生成。
 - 不在没有认证资料加载器和分段结构前返回 `certified_material` citation。
+- 不把 `weakness_list` 的专项练习转化做成通用题库浏览器。
+- 不从洛谷、力扣、AcWing 等平台实时抓题或推荐外站链接。
+- 不把外部题源导入为 `practice_quiz` 或 `code_case`；第一阶段只支持本地 `code_lab` 化。
 
 ## 当前基线
 
@@ -51,6 +70,10 @@
 - **citation**：工作台投影使用强类型 `citations`，支持 snippet 高亮和 segment fallback；citation 候选必须由 Phase 0 的来源分段管线生成。
 - **隔离**：学习页与资料研读页生成上下文隔离，只能通过确认后的回流信号穿越边界。
 - **认证资料**：`certified_material` 是后续可接入来源；1.0 最小实现可以只返回 `knowledge_node` citation。
+- **补充讲解卡**：`concept_explanation` 是资源生成工作台的一等辅助资源项，内容可由学习页显式生成或由学习向导对话保存/生成动作触发；现有 Agent runtime / Celery / SSE 异步链路保留。
+- **专项练习**：`weakness_list` 的练习转化创建独立专项练习任务，不修改 `currentLearningPack.resources`，也不改变学习路径或下一步动作；入口放在学习页主体区独立 Tab 中。
+- **外部题源**：洛谷、力扣、AcWing 等外部题只有经授权确认、人工改写或审核后进入外部题源导入池，且状态为 `active` 时，才能被 `weakness_list` 匹配。
+- **标签体系**：专项练习匹配采用双空间标签。`knowledgeTags` 必须来自课程事实源 `knowledge_node_refs`；`patternTags` 使用 `PATTERN/...` 命名空间表达刷题模式。匹配先用 `knowledgeTags` 召回，再用 `patternTags` 排序。
 
 ## API 契约
 
@@ -85,7 +108,7 @@ Workspace 集成策略：
 
 `knowledge_structure` 响应 schema：
 
-`knowledge_structure` 是确定性视图，不是 LLM 生成文本。1.0 使用 nodes + edges 的轻量图结构，前端可渲染为小型关系图、层级列表或路径卡片，不使用嵌套树作为 API 基础结构。
+`knowledge_structure` 是确定性视图，不是 LLM 生成文本。1.0 使用 nodes + edges 的轻量图结构，前端按思维导图或信息图渲染，不使用嵌套树作为 API 基础结构。
 
 ```json
 {
@@ -138,7 +161,10 @@ Workspace 集成策略：
 
 - `focusNodeId` 来自当前 `LearningPathNode.course_fact_node_id` 或可回溯的课程事实节点 ID。
 - `nodes` 至少包含当前学习节点；可包含前置节点、后续相邻节点和同模块相关节点。
-- `edges` 来自 `CourseFactNode.prerequisite_node_ids`、当前学习路径顺序和有限的本地关系推导。
+- `edges` 只由以下确定性规则生成，新增节点时应优先改课程事实源 YAML，而不是改代码：
+  - `CourseFactNode.prerequisite_node_ids` 中的每个前置节点到当前节点生成 `relation="prerequisite"`。
+  - 当前学习路径中前后相邻且 `module` 相同的节点生成 `relation="next_learning_node"`。
+  - 同 `module` 的其余节点可生成 `relation="related"`，但数量应受上限控制，避免视图过载。
 - `knowledgeNodeRefs` 只引用课程事实源中的知识节点 ID。
 - `knowledge_structure` 不走版本历史 endpoint，不允许 `POST .../versions`。
 
@@ -340,9 +366,10 @@ Phase 0 不是纯代码任务，还包含课程事实源内容创作：
 - 新增 `ResourceStudioGenerationSource`，合法值：
   - `deterministic`：结构层确定性生成，例如 `knowledge_structure`。
   - `llm`：LLM 成功生成，例如 `review_outline`、`flash_cards`、`weakness_list`。
+  - `agent_runtime`：异步 Agent runtime 成功生成，例如 `concept_explanation`；若继续复用 `llm`，必须在 `generation_input` 中保留 Agent run 摘要。
   - `code_evidence`：由 code_lab 判题证据生成，例如 `mistake_analysis`。
 - DB 优先使用 `String(32)` + `CHECK (resource_type IN (...))`，避免扩展现有 PG enum 的迁移复杂度；若使用 PG enum，必须补确定性 Alembic 迁移。
-- `resource_type IN ('mistake_analysis', 'review_outline', 'flash_cards', 'weakness_list', 'knowledge_structure')`
+- `resource_type IN ('mistake_analysis', 'knowledge_structure', 'review_outline', 'flash_cards', 'weakness_list', 'concept_explanation')`
 - `(learning_session_id, learning_path_node_id, resource_type, version)` 唯一。
 - 同一节点同一类型通过最大 `version` 决定当前版本。
 - 不做删除接口。
@@ -375,6 +402,9 @@ Phase 0 不是纯代码任务，还包含课程事实源内容创作：
 - 节点可访问或已打开。
 - `resource_type` 合法。
 - `review_outline`、`flash_cards`、`weakness_list` 需要学生显式请求。
+- `concept_explanation` 通过 Agent runtime 异步生成，生成请求应返回 async task / agent run 投影；成功后创建 `resource_studio_versions` 版本。
+- `concept_explanation` 回写路径固定为：Agent runtime worker 完成检索和内容生成后，调用 resource studio 服务层的 `create_concept_explanation_version()` 写入 `resource_studio_versions`；ResourceStudio 查询只读取版本表和 async task / agent run 投影，不在 GET 时临时生成或回放 worker 结果。
+- 前端生成中状态通过 async task / agent run 事件流或查询投影获取；版本创建成功后再刷新 ResourceStudio 当前版本。
 - `mistake_analysis` 手动生成默认拒绝，除非未来提供“基于已有证据重新生成”的专门规则。
 - `knowledge_structure` 不调用 LLM。
 - `GET .../versions` 分页，默认 `limit=20`、最大 `limit=100`。
@@ -401,6 +431,9 @@ Phase 0 不是纯代码任务，还包含课程事实源内容创作：
 - 不能自由生成 source refs。
 - 输出不合法则失败，不创建版本。
 - 同步调用需要设置超时上限；超时视为 `RESOURCE_STUDIO_GENERATION_FAILED`。
+- `weakness_list.content.weaknessPoints[]` 必须通过结构层校验并注入 `weaknessPointId`，LLM 不能自行生成 ID。
+- `weakness_list.content.weaknessPoints[]` 必须包含 `knowledgeTags` 和可选 `patternTags`，作为专项练习转化输入。
+- `concept_explanation.content` 必须保持补充讲解卡形态，不得包含测验、判题规格、专项练习任务或资料研读报告字段。
 
 ### 4. Citation 构造
 
@@ -449,6 +482,135 @@ Citation ID 唯一性：
 - 新 `resourceStudio` 投影也暴露 `mistake_analysis` 当前版本。
 - 前端迁移完成后，再规划移除旧位置。
 
+### 6. weakness_list 到专项练习
+
+`weakness_list` 不直接生成题目，而是把已生成薄弱点条目转化为专项练习任务。
+
+#### 6.1 weakness_list content 契约
+
+每条薄弱点必须包含：
+
+```json
+{
+  "weaknessPointId": "wp_01",
+  "point": "单调栈左右边界扩展不熟",
+  "severity": "high",
+  "suggestion": "先从暴力枚举到单调栈优化对照练起。",
+  "knowledgeTags": ["KB/stack_queue/stack_bracket_match"],
+  "patternTags": ["PATTERN/monotonic_stack"]
+}
+```
+
+规则：
+
+- `weaknessPointId` 由结构层在内容校验后注入，格式可先使用 `wp_01`、`wp_02`，只保证在当前 `weaknessListVersionId` 内稳定。
+- `knowledgeTags` 必须非空，并全部来自课程事实源合法 `knowledge_node_refs`。
+- `patternTags` 可为空，但如果存在必须使用 `PATTERN/...` 命名空间。
+- LLM 不得自行生成或修改 `weaknessPointId`。
+
+#### 6.2 外部题源导入池
+
+新增外部题源导入池，第一阶段只支持本地 `code_lab` 化。
+
+最小字段：
+
+- `id`
+- `sourcePlatform`: `luogu | leetcode | acwing`
+- `sourceProblemId`
+- `sourceUrl`：仅供后台审核追溯，学生侧不推荐外链。
+- `canonicalHash`：用于跨平台或重复导入检测的规范化内容哈希。
+- `licenseStatus`: `authorized | rewritten | metadata_only | rejected`
+- `reviewStatus`: `draft | reviewed | active | retired`
+- `title`
+- `statement`
+- `inputSpec`
+- `outputSpec`
+- `examples`
+- `constraints`
+- `judgeSpec`
+- `starterCode`
+- `solutionOutline`
+- `knowledgeTags`
+- `patternTags`
+- `attribution`
+- `createdAt`
+- `updatedAt`
+
+规则：
+
+- 只有 `reviewStatus="active"` 且 `licenseStatus` 允许本地展示/改写的题目可进入学生侧专项练习匹配。
+- `knowledgeTags` 必须至少包含一个合法课程事实源知识节点引用。
+- 平台原始标签只能保存为审核参考字段，不能直接参与产品匹配。
+- 不做运行时抓题，不做外站链接推荐，不做 LLM 现场出题。
+- `canonicalHash` 由规范化后的 `statement + starterCode + judgeSpec` 计算 SHA-256；导入时如果命中已有哈希，应进入审核冲突处理，不能直接创建另一条 `active` 题。
+- 跨平台近似重复但哈希不同的题目可先保留为 `draft`，由人工审核决定合并、退役或改写后激活。
+
+#### 6.3 专项练习任务模型
+
+新增专项练习任务表，表达一次薄弱点到已导入题源的转化关系。
+
+建议字段：
+
+- `id`
+- `learning_session_id`
+- `learning_path_node_id`：任务归属展示分组；不作为匹配硬阀门。
+- `weakness_list_version_id`
+- `weakness_point_id`
+- `imported_problem_id`
+- `status`: `not_started | in_progress | passed | failed`
+- `match_reason`
+- `match_score`
+- `created_at`
+- `updated_at`
+
+约束：
+
+- `(weakness_list_version_id, weakness_point_id, imported_problem_id)` 唯一。
+- 同一版本、同一薄弱点、同一题源重复转化时返回已有任务的当前状态，不修改任务状态、不清空提交记录、不重新排序。
+- 不同 `weakness_list` 版本命中同一道题时允许创建新任务。
+- 重做同一任务应创建新的 code_lab submission / judge record，不新建专项练习任务。
+- 专项练习任务不进入 `currentLearningPack.resources`，不影响学习包版本、学习节点状态或 `nextAction`。
+
+#### 6.4 匹配服务
+
+新增专项练习匹配/转化服务：
+
+```text
+POST /learning-sessions/{session_id}/path-nodes/{node_id}/resource-studio/items/weakness_list/versions/{version_id}/weakness-points/{weakness_point_id}/practice-tasks
+```
+
+匹配流程：
+
+1. 校验 `weakness_list` 版本属于该学习会话和学习节点。
+2. 校验 `weakness_point_id` 存在且包含 `knowledgeTags`。
+3. 从外部题源导入池召回 `active` 且 `knowledgeTags` 有交集的 code_lab 化题目。
+4. 使用确定性标签分数排序，Phase 5 不引入学生水平难度适配：
+   - `knowledgeScore = |weakness.knowledgeTags ∩ problem.knowledgeTags|`
+   - `patternScore = |weakness.patternTags ∩ problem.patternTags|`
+   - `nodeScore = 1` 当题源显式标注当前 `learning_path_node_id` 或当前节点 `course_fact_node_id`，否则为 `0`
+   - `matchScore = knowledgeScore * 10 + patternScore * 3 + nodeScore`
+   - 同分时按 `updatedAt DESC, importedProblemId ASC` 稳定排序。
+5. 如果没有匹配题，返回 **薄弱点练习转化失败**，不创建任务。
+6. 对前 N 个匹配题创建或返回专项练习任务。
+
+错误码建议：
+
+- `RESOURCE_STUDIO_PRACTICE_WEAKNESS_POINT_NOT_FOUND`
+- `RESOURCE_STUDIO_PRACTICE_NO_ACTIVE_PROBLEM_MATCH`
+- `RESOURCE_STUDIO_PRACTICE_IMPORTED_PROBLEM_NOT_ACTIVE`
+- `RESOURCE_STUDIO_PRACTICE_IMPORTED_PROBLEM_NOT_CODE_LAB`
+
+#### 6.5 专项练习提交与判题
+
+专项练习任务复用 code_lab 判题能力，但要和学习包 `ResourceItem` 解耦。第一阶段采用最小侵入方案 A：
+
+- 判题输入从 `imported_problem.judgeSpec` 和 `starterCode` 构造。
+- 在 `CodeLabSubmissionAttempt` 和 `CodeLabSubmission` 上新增 nullable `special_practice_task_id`。
+- `resource_item_id` 与 `special_practice_task_id` 必须二选一：学习包 code_lab 使用 `resource_item_id`，专项练习 code_lab 使用 `special_practice_task_id`。
+- 既有 code_lab judge pipeline 复用 normalization、attempt、submission、async task 和 judge result 写入逻辑；服务入口负责根据父实体类型加载 `ResourceItem` 或 `SpecialPracticeTask`。
+- 通过/失败结果更新专项练习任务状态。
+- 结果可以作为弱信号或后续画像分析证据，但不直接改学习路径。
+
 ## 前端实施计划
 
 ### 1. 类型契约
@@ -468,13 +630,15 @@ Citation ID 唯一性：
 
 将右栏从禁用按钮网格改为资源生成工作台：
 
-- 显示五类 item：错题卡点解析、复习提纲、速记卡片、薄弱点清单、知识结构视图。
+- 显示六类 item：错题卡点解析、知识结构视图、复习提纲、速记卡片、薄弱点清单、补充讲解卡。
 - `knowledge_structure` 直接可打开。
 - LLM 类未生成时显示“生成”按钮。
 - 已生成时点击打开当前版本。
 - 提供显式“重新生成”按钮，创建新版本。
 - 展示推荐状态和推荐理由。
 - 生成失败显示错误与重试入口。
+- `concept_explanation` 展示为补充讲解卡，支持 Agent run 生成中、已完成、失败、取消状态。
+- `weakness_list` 每条薄弱点展示 `knowledgeTags`、`patternTags`、转化状态和“生成专项练习”入口。
 
 ### 3. 来源阅读面板
 
@@ -499,15 +663,37 @@ Citation ID 唯一性：
 - 点击历史版本只读查看。
 - 1.0 不提供删除历史版本。
 
+### 5. 学习页主体区专项练习 Tab
+
+学习页主体区新增 **专项练习** Tab，用于展示由 `weakness_list` 转化产生的专项练习任务。
+
+规则：
+
+- 专项练习 Tab 与资料研读、Code Lab 等主体工作区入口并列。
+- 专项练习 Tab 只展示由 `weakness_list` 转化产生的专项练习任务，不主动推荐题源。
+- 专项练习 Tab 不是通用题库浏览器，不提供自由筛题、选难度或搜索外部题源入口。
+- ResourceStudio 面板中的 `weakness_list` 条目仍负责触发转化动作；转化后的任务进入专项练习 Tab。
+
+专项练习列表形态：
+
+- 按学习节点分组。
+- 当前学习节点分组默认展开。
+- 其他节点分组折叠展示未完成数量。
+- 同一道已导入题源如果被多个薄弱点命中，可在不同节点分组下各自展示任务引用。
+- 转化失败的薄弱点显示失败原因和重试入口，但不展示外部链接。
+
 ## 测试计划
 
 ### 后端
 
-- `GET resource-studio` 返回五类 item。
+- `GET resource-studio` 返回六类 item。
 - 未生成 LLM 类 item 时 `currentVersion=null`。
 - `knowledge_structure` 可直接返回确定性视图。
 - `POST review_outline versions` 成功创建 version 1。
 - 再次 `POST review_outline versions` 创建 version 2，version 1 保留。
+- `concept_explanation` 通过 Agent runtime 创建 ready version，失败或取消时不创建版本。
+- `weakness_list` 生成后结构层注入 `weaknessPointId`。
+- `weakness_list` 缺少 `knowledgeTags` 时校验失败且不创建版本。
 - 生成失败不创建版本。
 - 同一节点同一类型并发生成冲突返回 409 或被服务层拒绝。
 - 学习页 resource studio 不能读取资料研读材料。
@@ -519,19 +705,32 @@ Citation ID 唯一性：
 - `GET .../versions` 默认分页，超过最大 limit 时被截断或校验失败。
 - node_id 不属于 session 当前 path 时返回 404/409 的稳定错误码。
 - LLM 超时不创建版本。
+- 外部题源导入池只允许 `active` 题参与专项练习匹配。
+- 外部题源题目缺少合法 `knowledgeTags` 时不能进入 `active`。
+- `weakness_list` 转化专项练习时，`knowledgeTags` 召回、`patternTags` 排序生效。
+- 无匹配 `active` 题时返回薄弱点练习转化失败，不创建任务。
+- 同一 `weaknessListVersionId + weaknessPointId + importedProblemId` 重复转化返回已有任务当前状态，不修改任务或提交记录。
+- 不同 `weaknessListVersionId` 命中同一题源允许创建新专项练习任务。
+- 专项练习提交复用 code_lab 判题，`special_practice_task_id` 与 `resource_item_id` 互斥且必须二选一。
 
 ### 前端
 
-- ResourcePanel 展示五类资源工作台 item。
+- ResourcePanel 展示六类资源工作台 item。
 - LLM item 未生成时显示生成按钮。
 - 生成成功后打开当前版本。
 - 重新生成后历史版本数量增加。
 - 生成失败显示重试入口。
+- 补充讲解卡展示异步生成中、完成、失败和取消状态。
+- 薄弱点清单条目展示匹配标签和专项练习转化入口。
+- 薄弱点转化失败时展示受控失败提示，不展示外部题源链接。
 - 点击 citation 自动切换到参考原文视图。
 - snippet 命中时高亮片段并滚动。
 - snippet 不命中时高亮 segment。
 - 不展示资料研读上传材料。
 - 历史版本列表分页加载。
+- 学习页主体区展示专项练习 Tab。
+- 专项练习列表按节点分组，当前节点默认展开，其他节点折叠。
+- 专项练习 Tab 不提供自由筛题、外部题源搜索或通用题库浏览入口。
 
 ### API 契约
 
@@ -552,7 +751,7 @@ Citation ID 唯一性：
 ### Phase 1：契约与只读投影
 
 - 后端新增 `resourceStudio` schemas 和路由。
-- 实现 `GET resource-studio`，返回五类 item 占位。
+- 实现 `GET resource-studio`，返回六类 item 占位。
 - 实现 `knowledge_structure` 确定性视图。
 - `GET /workspace` 增加 `resourceStudio` 摘要投影。
 - 前端右栏接入只读投影。
@@ -562,8 +761,10 @@ Citation ID 唯一性：
 - 新增辅助资源版本表和迁移。
 - 实现 `POST .../versions`、版本列表、版本详情。
 - 接入 `review_outline`、`flash_cards`、`weakness_list` LLM 生成。
+- `weakness_list` 内容校验后注入 `weaknessPointId`，并保留 `knowledgeTags` / `patternTags`。
 - 实现失败不落库、不兜底。
 - 实现超时失败、生成中冲突、分页版本列表。
+- `concept_explanation` 继续走 Agent runtime 异步生成链路，但结果统一落到 resource studio 版本表。
 
 ### Phase 3：Citation 与来源阅读面板
 
@@ -578,7 +779,15 @@ Citation ID 唯一性：
 - 保留旧 `currentLearningPack.resources` 兼容。
 - 更新 nextAction 推荐读取新模型，确认旧测试不回归。
 
-### Phase 5：验收收口
+### Phase 5：专项练习任务
+
+- 新增外部题源导入池、审核状态流转和标签体系。
+- 实现 `weakness_list` 到专项练习任务的匹配服务。
+- 任务唯一性使用 `weaknessListVersionId + weaknessPointId + importedProblemId`。
+- 专项练习任务通过 `special_practice_task_id` 复用 code_lab 判题，但独立于学习包资源列表。
+- 学习页主体区增加专项练习 Tab 和节点分组列表；ResourceStudio 面板中的 `weakness_list` 条目保留专项练习转化入口。
+
+### Phase 6：验收收口
 
 - 补后端、前端、OpenAPI、端到端测试。
 - 更新 `backend/README.md` 和 `frontend/README.md` 的 API/页面说明。
@@ -594,3 +803,6 @@ Citation ID 唯一性：
 - **前端高亮脆弱**：snippet 匹配失败必须降级 segment 高亮。
 - **资料研读边界泄漏**：API 层和服务层都不得把用户上传资料作为生成输入。
 - **旧闭环回归**：`mistake_analysis` 迁移必须保留现有 code_lab → nextAction → 节点反馈路径。
+- **专项练习泛化**：`专项练习` 必须保持“诊断后补强”的产品心智，不能演变成通用题库浏览器或外站题目推荐器。
+- **题源治理**：只有 `active` 且合法授权的外部题源题目可以被学生侧匹配，`draft`/`reviewed`/`retired` 均不得进入转化链路。
+- **标签漂移**：`knowledgeTags` 必须对齐课程事实源，`patternTags` 只能扩展不能替代 KB 标签。
