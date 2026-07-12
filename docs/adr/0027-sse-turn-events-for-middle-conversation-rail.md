@@ -1,0 +1,5 @@
+# SSE turn events for the middle conversation rail
+
+The learning page and material study page will add streamable turn resources instead of replacing the existing synchronous JSON endpoints: clients create a conversation or question turn, subscribe to that turn's Server-Sent Events stream, and call an explicit stop endpoint when the student stops generation. SSE was chosen over WebSocket because the current need is server-to-client answer progress, while the event payload will still reserve `agentId`, `eventType`, and turn status fields so a later user-visible multi-agent interface can reuse the same event model.
+
+User-stopped output is persisted as a partial answer with `finishReason=user_stopped`; upstream failures are shown as retryable transient UI and are not written to formal history. The first implementation should keep the UI focused on a single AI learning card per turn, with agent orchestration details reserved for future explicit multi-agent switching rather than exposed as the default message stream.
