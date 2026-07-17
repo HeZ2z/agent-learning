@@ -6,9 +6,8 @@
 .vscode/
 .idea/
 .codex/
-
-# Tool config
 .omx/
+.slim/
 
 # Submodules (nested repos manage their own .gitignore)
 backend/.git
@@ -21,6 +20,11 @@ frontend/.git
 
 # Logs
 *.log
+
+# BEGIN oh-my-opencode-slim worktrees
+.slim/worktrees/
+.slim/worktrees.json
+# END oh-my-opencode-slim worktrees
 
 # Python
 __pycache__/

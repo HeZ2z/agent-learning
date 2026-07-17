@@ -23,11 +23,12 @@
 | [code_lab 练习样例与运行尝试实施计划](./code-lab-practice-runs-and-examples-plan.md) | 待实施；只服务深模块 code_lab，code_case 不接运行尝试 |
 | [学习页资源生成工作台实施计划](./resource-studio-impl-plan.md) | 待实施；右栏辅助资源、版本历史、typed citations、snippet 高亮 |
 
-### 🟡 待实施（1 份）
+### 🟡 待实施（2 份）
 
 | 计划文件 | 状态 |
 |---|---|
 | [Agent Runtime orchestration module + tool pool module 重构计划](./agent-runtime-orchestration-and-tool-pool-refactor-plan.md) | 待实施；先收 orchestration module，再收 tool pool module，仍保持单后端服务 |
+| [多 Agent 可见协作与富资料上传实施计划](./multi-agent-visible-collaboration-impl-plan.md) | 待实施；Agent Team 展示、资源子 Agent、Critic/Council 治理闭环、Office/OCR/多文件上传 |
 
 ### ✅ 已完成（14 份）
 
