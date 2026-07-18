@@ -2,6 +2,8 @@
 
 > 本计划承接 `CONTEXT.md`、ADR-0030 和 ADR-0031。目标是在不扩展顶层专业 Agent 写入边界的前提下，把比赛需要的 Agent Team 展示、资源子 Agent 协作、Critic/Council 治理闭环和富资料上传能力做成可演示、可回归的纵切。
 
+> **实施权威说明**：Critic/Council 治理闭环已拆分到 [Critic/Council 资源治理闭环实施计划](./critic-council-governance-impl-plan.md)。本文件保留阶段 3/4 的历史背景和领域边界，但不再作为 Critic/Council 的状态、触发码、任务依赖或验收规范；实现时以专项计划为唯一依据。
+
 ## 背景
 
 赛题要求系统体现多智能体协同、个性化资源生成、学习路径规划、智能辅导和学习效果评估。当前项目已经定义并实现了部分 Agent 运行时、资源生成工作台、资料研读和 Agent 协作痕迹基础，但还需要把“多 Agent”从内部术语提升为评委和学生都能理解的可见能力。
@@ -54,8 +56,11 @@
 
 质量协作层：
 
-- Critic Agent：审阅知识正确性、难度匹配、画像一致性、表达清晰度和来源引用。
-- Council：只在命中触发条件时进行协商，不是每次资源生成固定步骤。
+- Critic Agent（用户侧：质量审阅 Agent）：审阅知识正确性、难度匹配、画像一致性、表达清晰度和来源引用。
+- Council（用户侧：方案协商组）：只在命中触发条件时进行协商，不是每次资源生成固定步骤。
+- 第一版 Council 内部只启用两个独立评议视角：事实与知识节点一致性、资源类型与备考可用性。
+- 两个评议视角使用同一份资源版本快照并行输出结构化发现、置信度和候选方案，再由 Council 汇总分歧并形成统一治理结论。
+- Council 不重新自由审阅全文，也不保存原始辩论文本；评议视角不升级为新的顶层专业 Agent。
 
 ## 阶段 0：API 契约与状态枚举基线
 
@@ -158,10 +163,13 @@
 - 多模态展示至少覆盖思维导图、PPT 资源设计方案和代码实操案例三类非纯文本形态。
 - PPT 资源设计方案由讲解文档 Agent 或拓展阅读 Agent 产出，不新增第 6 个资源子 Agent。
 
-## 阶段 3：Critic 审阅闭环
+## 阶段 3：Critic 审阅闭环（已转由专项计划接管）
 
-> ⚠️ **当前实现状态：Critic 审阅闭环已定义枚举和 schema 契约，但尚未实现真实的多轮审阅、Owner 修订重试或 Council 协商。**
-> 本阶段标记为**未来实施**（Post-MVP）。治理端点（`GET /agent-team/governance/{work_unit_id}`）当前仅根据单次 `failure_type` 推导降级状态，包含以下诚实边界：
+> ⚠️ **历史状态说明**：本阶段原先将 Critic 标为 Post-MVP；现行实现不再沿用这里的旧治理端点推导和旧状态语义。
+> 实施入口、状态机、版本链、双 CriticTask、治理记录和幂等规则统一以专项计划为准：
+> - [Critic/Council 资源治理闭环实施计划](./critic-council-governance-impl-plan.md)
+> - 阶段 0 先修 AgentRun 生命周期，再进入 `concept_explanation` 单资源纵切。
+> 以下内容只作为历史背景，不得作为当前实现契约：
 > - 技术失败（transient/validation_failed）→ `active`，不消耗治理次数
 > - 语义失败（semantic）→ `degraded`，消耗 1 次治理次数
 > - 严重语义失败 → `blocked`
@@ -226,6 +234,35 @@ Critic 只给出失败等级和修订建议，修订由 Owner Agent 执行：
 
 第一版 `max_review_attempts = 2`。
 
+技术重试和治理修订使用两个独立计数器：
+
+- **技术重试次数**：Critic/Council 调用失败、超时或基础设施故障时的执行层重试次数，最多 2 次，不消耗治理修订次数。
+- **治理修订次数**：Critic 判定资源需要修改后，Owner Agent 修订或局部重生成的次数，独立限制，最多 2 次。
+
+治理审阅状态流转：
+
+```text
+draft
+  -> review_pending
+  -> revision_required
+  -> council_pending
+  -> active
+```
+
+异常状态：
+
+- `critic_unavailable`：技术重试耗尽，Critic 未能完成审阅。
+- `council_pending`：已触发 Council，但 Council 尚未完成或暂时不可用。
+- `governance_blocked`：命中严重问题或治理修订超限，禁止发布。
+
+资源版本进入 `active` 必须同时满足：
+
+1. 结构审阅通过。
+2. 必需的 Critic 工作单元已完成。
+3. 如果命中 Council 触发条件，Council 工作单元已完成并形成治理裁决。
+
+测试和答辩可以通过后端场景白名单稳定注入治理分支，例如 `moderate_failure`、`critic_conflict`。场景注入只允许在测试/演示环境使用，不能进入真实学生默认路径。
+
 超过后进入治理降级状态：
 
 - 资源可保存为草稿或等待重新生成。
@@ -239,12 +276,11 @@ Critic 只给出失败等级和修订建议，修订由 Owner Agent 执行：
 - 超限状态在前端有可理解提示。
 - 降级不会污染长期学习事实。
 
-## 阶段 4：Council 条件触发
+## 阶段 4：Council 条件触发（已转由专项计划接管）
 
-> ⚠️ **当前实现状态：Council 触发条件码已定义枚举，但 Council 协商循环尚未实现。**
-> 本阶段标记为**未来实施**（Post-MVP）。以下触发条件码仅作为可扩展枚举定义，无路由、无持久化、无前端展示。
+> ⚠️ **历史状态说明**：本阶段原先将 Council 标为 Post-MVP。现行 Council 任务拓扑、第一版触发码和汇总结论以专项计划为唯一依据；本节旧触发码表仅保留为历史候选，不代表当前第一版实现。
 
-Council 触发条件：
+历史 Council 触发条件候选：
 
 | 触发码 | 触发条件 |
 |---|---|
@@ -421,10 +457,10 @@ Council 触发条件：
 1. ✅ API 契约与状态枚举基线 — **已完成**
 2. ✅ Agent Team 展示口径 — **已完成**
 3. ✅ 资源子 Agent 协作计划和前端详情 — **已完成**（第一阶段：映射真实 AgentTask 数据，workUnitKind 区分主 Agent/子 Agent）
-4. ⏳ Critic 审阅闭环 — **未来实施**（枚举和 schema 已定义，治理端点返回降级状态但不包含真实审阅闭环）
-5. ⏳ Council 条件触发码 — **未来实施**（触发码枚举已定义，无路由或持久化）
+4. ➡️ Critic/Council 治理闭环 — **转由专项计划实施**（先修 AgentRun 生命周期，再跑 `concept_explanation`）
+5. ➡️ Council 条件触发 — **包含在专项计划阶段 4**（第一版只实现 `critic_conclusion_conflict` 和 `critic_low_confidence`）
 6. ✅ 富资料上传批次模型 — **已完成**（上传批次 CRUD + 文件项状态转换）
 7. ⏳ Office/OCR 异步解析能力 — **未来实施**
 8. ⏳ 教师/管理审阅层 — **未来实施**
 
-优先做 1-3+6，因为它们最直接回应赛题“多智能体协同资源生成”，也最适合比赛演示。
+Agent Team、资源子 Agent 和富资料上传已完成；下一步应按专项计划先实施 AgentRun 治理生命周期，再完成 Critic/Council 资源治理闭环。
