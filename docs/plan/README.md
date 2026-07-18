@@ -30,6 +30,12 @@
 | [Agent Runtime orchestration module + tool pool module 重构计划](./agent-runtime-orchestration-and-tool-pool-refactor-plan.md) | 待实施；先收 orchestration module，再收 tool pool module，仍保持单后端服务 |
 | [多 Agent 可见协作与富资料上传实施计划](./multi-agent-visible-collaboration-impl-plan.md) | 待实施；Agent Team 展示、资源子 Agent、Critic/Council 治理闭环、Office/OCR/多文件上传 |
 
+### 🔧 当前专项实施（1 份）
+
+| 计划文件 | 状态 |
+|---|---|
+| [Critic/Council 资源治理闭环实施计划](./critic-council-governance-impl-plan.md) | 待实施；资源版本治理、双 Critic 审阅、Owner 修订和条件触发 Council |
+
 ### ✅ 已完成（14 份）
 
 | 计划文件 | 完成日期/评估 |

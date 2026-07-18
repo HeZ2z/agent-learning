@@ -3,6 +3,8 @@
 > **状态**: 待实施 / Phase 0 阻塞。本文档承接 `CONTEXT.md` 和 ADR-0025，目标是在学习页右栏实现 NotebookLM Studio 风格的 **资源生成工作台**，同时保持主学习包、资料研读和学习路径边界稳定。
 >
 > **执行门槛**: 当前代码库还没有可渲染的知识库正文、来源分段、`sourceId` / `segmentId`、认证资料加载器或 citation 候选构造管线。Phase 0 完成前，不能实施 LLM 辅助资源生成、typed citations 或来源阅读面板联动。
+>
+> **治理状态接管**: 资源版本的 Critic/Council 治理、版本血缘和学生可见性规则由 [Critic/Council 资源治理闭环实施计划](./critic-council-governance-impl-plan.md) 统一定义。本文档中已有的 `status=ready` 示例属于旧生成状态契约；迁移后必须拆分为 `generation_status=ready`，学生/学习页还必须同时满足 `governance_status=active`。管理审阅层使用 `generation_status != deleted`，不能复用学生侧过滤。
 
 ## 目标
 
