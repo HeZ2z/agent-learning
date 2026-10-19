@@ -1,5 +1,11 @@
 # Implementation Plan: Agent Runtime orchestration module + tool pool module
 
+> **Status: superseded（仅运行时决策部分）**
+>
+> 本计划的模块拆分、工具池职责划分和当前摩擦分析保留为历史设计参考；其中“不引入微服务、不新增依赖”的 Agent 运行时决策已由 [ADR-0032](../adr/0032-agent-runtime-on-pi.md) 取代。当前迁移程序见 [Epic #12](https://github.com/HeZ2z/agent-learning/issues/12)。
+>
+> 以下原文未删除；下方“待实施”仅描述当时的模块拆分计划，不再代表运行时部署决策。
+
 > **Status**: 待实施
 >
 > This plan does not introduce a microservice or public API boundary split — keep the existing FastAPI + Agent 运行时 worker + Agent 任务队列 deployment model. The goal is to deepen the `Agent 编排运行` module and the `Agent 工具池` module, not to introduce microservices.

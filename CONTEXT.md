@@ -137,12 +137,16 @@ Orchestrator 调用各专业 Agent 时使用的职责、输入输出和写入权
 _Avoid_: 自由通信 Agent 网络、无边界服务调用
 
 **后台工具调用型多 Agent**:
-学习向导 Leader 在后端运行时按需调用专业 Agent 边界完成辅助判断或内容生成的协作形态。
+学习向导 Leader 在后端按需调用专业 Agent 边界完成辅助判断或内容生成的协作形态。
 _Avoid_: 前台多角色发言、多角色群聊、学生直接调度专业 Agent
 
 **Agent 运行时**:
-后端中负责接收、调度和执行专业 Agent 任务的独立 worker 服务能力。
-_Avoid_: FastAPI 请求内同步调用、前端本地调度、临时脚本执行
+独立部署的 Node/TS sidecar 服务，基于 pi 承载专业 Agent 任务的 agent loop、工具调度、provider 适配、取消和事件产出；不拥有领域事实、**Agent 编排运行**/**Agent 工作单元** 状态或工具实现。
+_Avoid_: FastAPI 请求内同步调用、前端本地调度、临时脚本执行、领域事实写入方、第二套状态机
+
+**pi 运行时**:
+**Agent 运行时** 当前实现形态的简称，基于 `@earendil-works/pi-agent-core` 和 `@earendil-works/pi-ai` 的固定版本运行。
+_Avoid_: pi 编码 Agent 产品、通用 Agent 平台、Python 进程内 agent loop、判题运行时
 
 **学习向导 Leader**:
 学生对话窗口中的唯一可见协调者，负责低延迟理解学生消息、读取学习上下文并决定是否调用专业 Agent。
@@ -157,12 +161,12 @@ _Avoid_: 直接改学生画像、直接改学习路径、直接改学习包、�
 _Avoid_: Celery 后台执行面、前端状态机、轮询黑盒
 
 **Agent 执行面**:
-通过 Agent 任务队列执行耗时专业 Agent 动作的后台 worker 层。
-_Avoid_: 对话入口、学生可见聊天角色、主学习状态机
+通过 Agent 任务队列把耗时专业 Agent 动作交给 Agent 运行时执行的后台执行层；执行结果由后端裁决和落库。
+_Avoid_: 对话入口、学生可见聊天角色、主学习状态机、领域事实写入方
 
 **Agent 任务队列**:
-后端服务和 Agent 运行时之间传递待执行专业 Agent 任务的外部队列。
-_Avoid_: 进程内内存队列、浏览器任务队列、数据库业务状态字段
+后端服务向 Agent 运行时传递待执行专业 Agent 任务的外部队列或内部 HTTP 派发通道，由持久化的 **Agent 工作单元** 记录待执行工作，不作为状态事实源。
+_Avoid_: 进程内内存队列、浏览器任务队列、用数据库业务字段代替任务派发、Celery 任务状态事实源
 
 **Agent 编排运行**:
 学习向导 Leader 针对一次用户请求或系统触发事件形成的整体处理过程。
@@ -203,6 +207,10 @@ _Avoid_: 前端自由 action_type、任意 API 后台任务、运维任务
 **Agent 能力白名单**:
 后端领域层定义的、限制某次 Agent 编排运行内部可调用专业 Agent、工具和任务的能力集合。
 _Avoid_: LLM 自由派发任务、用户越权调用 Agent、未注册工具
+
+**运行作用域凭据**:
+后端在派发一次 Agent 编排运行时签发的短期凭据，**Agent 运行时** 只能用它在单次 run 内调用内部工具和事件上报接口。
+_Avoid_: 长期服务 token、学生会话 token、公开 API key、跨 run 复用凭据
 
 **Agent 工具**:
 某个专业 Agent 可调用的具体子能力或规则能力。
@@ -405,7 +413,7 @@ Agent 协作痕迹中表达变更建议创建、接受、拒绝、提交成功�
 _Avoid_: 领域事实状态、proposal 事实源、内部任务阶段
 
 **Agent 流式事件可见性**:
-Agent runtime 对话流事件面向学生、调试或内部运维的可见范围。
+**Agent 运行时** 对话流事件面向学生、调试或内部运维的可见范围。
 _Avoid_: 默认暴露 Celery 日志、默认暴露工具调用、学生可见 prompt 调试
 
 **Agent 协作痕迹可见性层级**:
@@ -1702,8 +1710,11 @@ _Avoid_: 用户语言、学习进度展示
 - `error` 机器码应集中定义并由异常映射、路由和测试共用，不能在多处手写字符串。
 - v0.1 的主学习闭环使用 **动作驱动 API**，由 Orchestrator 控制状态流转。
 - **1.0 完整纵切** 的多智能体实现采用 **后台工具调用型多 Agent**：学习向导 Leader/Orchestrator 调用五个 **专业 Agent 边界**，并在前端展示 **Agent 协作痕迹**。
-- **后台工具调用型多 Agent** 由独立 **Agent 运行时** 和 **Agent 任务队列** 承载；FastAPI 后端服务负责任务创建、状态投影和结果落库，worker 负责执行专业 Agent 任务。
-- **学习向导 Leader** 常驻 **会话控制面**，不把整个对话回合封装为 Celery 任务；Celery 只承载专业 Agent 的耗时 **Agent 执行面** 动作。
+- **后台工具调用型多 Agent** 由独立 **Agent 运行时** 和 **Agent 任务队列** 承载；FastAPI 后端服务负责任务创建、状态投影、工具实现和结果落库，**pi 运行时** 负责 agent loop、工具调度、provider 适配、取消和事件产出。
+- **学习向导 Leader** 常驻 **会话控制面**，不把整个对话回合封装为 Celery 任务；Celery 只承载未迁移的 Python 侧耗时动作和普通异步执行，已迁移的 **Agent 执行面** 动作由 **Agent 运行时** 承担。
+- **Agent 运行时** 不直接连接业务数据库，也不能写 **学生画像**、**学习路径**、**学习包** 或 **Agent 编排运行状态**；所有领域写入和状态推进由 **后端服务** 裁决。
+- **Agent 编排运行** 和 **Agent 工作单元** 的状态事实源仍是后端数据库；**pi 运行时** 的内存 run registry 只是执行态，不是业务状态。
+- **运行作用域凭据** 只能用于单次 run 的内部工具调用和事件上报，不能换取学生会话权限或跨 run 复用。
 - **学习向导 Leader** 必须遵守 **Leader 写入边界**：不能直接写入 **学生画像**、**学习路径**、**学习包** 或 **学习节点状态**。
 - **学生画像** 写入只能由 **画像分析 Agent** 完成；**学习路径** 写入只能由路径规划 Agent 或既有路径动作服务完成；**学习包内容** 写入只能由资源生成 Agent 完成；资料摘要和回流信号写入只能由资料研读 Agent 完成。
 - 节点练习、代码判题和练习结果写入不是 Leader 权限，也不是任意 Agent 权限，应继续走练习/判题服务边界。
@@ -1733,7 +1744,7 @@ _Avoid_: 用户语言、学习进度展示
 - 一个 **Agent 工作单元** 可以关联一个 **异步执行任务**，用于挂接 Celery task 标识、重试次数、开始和完成时间等执行投影；同步规则工具类 Agent 工作单元可以没有异步执行任务。
 - **Agent 工作单元** 第一版状态为 `pending_dependencies`、`queued`、`running`、`completed`、`failed`、`skipped` 和 `cancelled`。
 - **Agent 工作单元** 和 **异步执行任务** 的基础状态语义应尽量对齐，但二者不要求永远一一同步。
-- 既有普通异步任务轮询接口继续面向 **异步执行任务**；Agent runtime 应提供面向 **Agent 编排运行** 和 **Agent 工作单元** 的独立查询投影。
+- 既有普通异步任务轮询接口继续面向 **异步执行任务**；**Agent 运行时** 应提供面向 **Agent 编排运行** 和 **Agent 工作单元** 的独立查询投影。
 - 第一版 **Agent 工作单元依赖** 只支持同一 **Agent 编排运行** 内的并发 fan-out、汇总 fan-in 和简单前置依赖。
 - 第一版不支持任意循环、动态无限扩展 DAG、复杂条件分支、人工补偿图或跨 **Agent 编排运行** 依赖。
 - **Agent 工作单元依赖** 应支持一个工作单元依赖多个前置工作单元；默认依赖策略为全部前置工作单元成功后才入队，必要时可声明允许部分成功。
@@ -1791,7 +1802,7 @@ _Avoid_: 用户语言、学习进度展示
 - `profile_analysis_agent`、`diagnostic_assessment_agent`、`path_planning_agent`、`resource_generation_agent` 和 `material_study_agent` 是五个专业 Agent 的代码标识；`*_tool` 只表示某个专业 Agent 可调用的具体能力。
 - `code_diagnosis_agent` 不作为第一版专业 Agent；代码提交分析应表达为 **代码提交分析工具**，可被诊断评测 Agent 或画像分析 Agent 使用。
 - 第一版真实 Celery worker 只承载资源生成 Agent 和资料研读 Agent。
-- 第一版画像分析 Agent、路径规划 Agent 和诊断评测 Agent 先作为同步专业 Agent 或服务接入 Agent runtime，不强制进入 Celery worker。
+- 第一版画像分析 Agent、路径规划 Agent 和诊断评测 Agent 先作为同步专业 Agent 或服务接入 **Agent 运行时**，不强制进入 Celery worker。
 - 第一版代码提交分析工具、练习评分工具和静态校验工具保持工具定位，不包装成独立 worker Agent。
 - 第一版优先异步化生成学习包、生成资料摘要、回答资料问题和提取回流信号建议，不异步化所有专业 Agent。
 - 第一条真实多 Agent 后端纵切选 **学习页检索增强讲解**：学习页学习向导接收学生问题或讲解当前节点动作，Leader 创建 **Agent 编排运行**，调用 **向量检索工具**，再派发资源生成 Agent 的 Celery-backed **Agent 工作单元** 生成讲解或补救内容。
@@ -2723,7 +2734,8 @@ _Avoid_: 用户语言、学习进度展示
 - "Agent 协作痕迹" 可能被误解为展示完整内部推理链路；已 resolved: 使用 **Agent 协作痕迹可见性层级**，学生端默认展示任务进度，详情页展示 Agent 协作摘要，教师/管理端展示审阅记录和版本变更，任何层级都不展示 prompt、chain-of-thought、Council 原始辩论或低层工具日志。
 - "多模态资源生成" 可能被误解为第一版必须生成 PPTX、Word 或完整视频文件；已 resolved: 第一版优先生成 **结构化多模态学习资源**，包括思维导图、视频/动画方案、可交互动画描述、实操案例和 PPT 资源设计方案，不承诺 PPTX、Word 或 MP4 文件导出。
 - "视频/动画方案 Agent" 可能被误解为第一版资源子 Agent 必做项；已 resolved: 视频/动画方案 Agent 先搁置，第一版 **第一版资源子 Agent 清单** 只覆盖讲解文档、题库、思维导图、拓展阅读和实操案例。
-- "独立 Agent runtime" 可能被误解为 FastAPI 进程内后台任务；已 resolved: 使用独立 **Agent 运行时** 加外部 **Agent 任务队列**，而不是进程内内存队列。
+- "独立 Agent runtime" 可能被误解为 FastAPI 进程内后台任务或第二套状态机；已 resolved: 使用独立 Node/TS **Agent 运行时**，通过 **Agent 任务队列** 语义的内部 HTTP 派发，而不是进程内内存队列；`agent_runs`/`agent_tasks` 状态仍由 **后端服务** 唯一裁决。
+- "pi 运行时" 可能被误解为把 pi 编码 Agent 当作产品入口或通用 Agent 平台；已 resolved: 只采用 `pi-agent-core`/`pi-ai` 作为 **Agent 运行时** 的 loop 与 provider 层，产品仍是 **备考学习闭环**，pi 不拥有领域事实写入权。
 - "Leader 进 Celery" 可能被误解为整个对话回合都排队执行；已 resolved: **学习向导 Leader** 留在 **会话控制面**，Celery 只执行专业 Agent 耗时任务，避免用户窗口退化为轮询黑盒。
 - "Leader 是 Orchestrator" 可能被误解为可以直接改任何学习状态；已 resolved: **学习向导 Leader** 只能写运行层数据并派发受控 **Agent 工作单元**，学习领域事实写入必须走对应专业 Agent 或既有动作服务。
 - "`agent_runs` 和 `agent_tasks`" 可能被误解为同一种任务记录；已 resolved: `agent_runs` 对应 **Agent 编排运行**，`agent_tasks` 对应 **Agent 工作单元**，二者是一对多关系。
