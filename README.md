@@ -6,14 +6,14 @@
 
 - `backend/`：后端服务子模块，包含 FastAPI、SQLAlchemy、Alembic、PostgreSQL 和 pytest 相关代码。
 - `frontend/`：前端子模块，预留给 React + Vite + TypeScript 应用。
-- `agent-runtime/`（规划中）：基于 pi 的 Node/TS Agent 运行时 sidecar；按 [issue #11](https://github.com/HeZ2z/agent-learning/issues/11) 注册为子模块后启用。
+- `agent-runtime/`：基于 pi 的 Node/TS Agent 运行时 sidecar，要求 Node ≥ 22.19、pnpm 10.30.3。
 - `docs/`：设计与架构说明。
 - `CONTEXT.md`：项目领域词汇、产品边界和关键术语定义。
 - `docs/plan/`：规划和说明文档。
 
 ## 子模块
 
-本仓库目前使用 Git submodule 管理后端和前端仓库。基于 pi 的 Agent 运行时将在骨架通过 CI 后按 [issue #11](https://github.com/HeZ2z/agent-learning/issues/11) 注册为第三个子模块；当前 `.gitmodules` 尚未包含该仓库。
+本仓库使用 Git submodule 管理后端、前端和 Agent 运行时三个仓库，子模块地址记录在 `.gitmodules`。
 
 初始化或更新子模块：
 
@@ -44,9 +44,20 @@ uv run uvicorn app.main:app --reload
 
 当前前端仓库只有骨架和规划说明，后续实现完成后再补充具体启动命令和验证命令。
 
-### Agent 运行时（规划中）
+### Agent 运行时
 
-基于 pi 的 Node/TS sidecar 尚未注册为子模块，启动与验证命令待 [issue #11](https://github.com/HeZ2z/agent-learning/issues/11) 完成后补充。
+基于 pi 的 Node/TS sidecar，要求 Node ≥ 22.19、pnpm 10.30.3。初始化子模块后：
+
+```bash
+cd agent-runtime
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+本地启动：`AGENT_RUNTIME_TOKEN=dev-token pnpm dev`，健康检查：`curl http://127.0.0.1:8080/healthz`。容器化与环境变量说明以 `agent-runtime/README.md` 为准（Dockerfile、`AGENT_RUNTIME_TOKEN` 等）；根仓库暂不提供 runtime 的 compose 编排。
 
 ## 约定
 

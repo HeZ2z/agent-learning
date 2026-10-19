@@ -5,3 +5,7 @@
 [submodule "frontend"]
 	path = frontend
 	url = git@github.com:HeZ2z/agent-learning-frontend.git
+
+[submodule "agent-runtime"]
+	path = agent-runtime
+	url = git@github.com:HeZ2z/agent-learning-agent-runtime.git

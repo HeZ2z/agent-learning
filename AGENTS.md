@@ -10,6 +10,7 @@
 
 - `backend/` 包含 FastAPI 服务、数据库模型、迁移和测试。
 - `frontend/` 包含规划中的 React + Vite + TypeScript 前端。
+- `agent-runtime/` 包含基于 pi 的 Node/TS Agent 运行时 sidecar（Node ≥ 22.19）。
 - `docs/` 包含设计与架构说明。
 - `CONTEXT.md` 是领域词汇和产品边界的事实来源。
 
