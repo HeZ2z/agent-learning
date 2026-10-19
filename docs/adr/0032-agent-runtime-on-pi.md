@@ -1,70 +1,71 @@
 # Adopt pi as the Agent Runtime
 
-**Status: accepted** — 本 ADR 取代 `docs/plan/agent-runtime-orchestration-and-tool-pool-refactor-plan.md` 中“不引入微服务、不新增依赖”的运行时决策；该计划的模块拆分历史保留。
+**Status: accepted** — This ADR supersedes the "no microservices, no new dependencies" runtime decision in `docs/plan/agent-runtime-orchestration-and-tool-pool-refactor-plan.md`; the module-split history in that plan is retained.
 
 ## Context
 
-1.0 的多 Agent 后端目前由 FastAPI、Celery 与 Python worker 承载。随着专业 Agent 动作增多，运行层暴露出几个结构性问题：
+The multi-agent backend for 1.0 currently runs on FastAPI, Celery, and Python workers. As specialist-agent actions multiply, the runtime layer has exposed several structural problems:
 
-- `AgentRun` / `AgentTask`（即 **Agent 编排运行** / **Agent 工作单元**）的状态写入分散在 orchestration、governance 和 worker 中，引入第二个执行器后容易形成双写竞争。
-- 事件流由 run 当前 status 反推，无法重放细粒度的工具调用与步骤事件。
-- 工具池的六个领域工具是进程内同步函数，能力白名单只在 dispatch 时部分生效，跨进程调用需要新的鉴权边界。
-- agent loop、provider 适配、流式输出和取消语义长期由自研 Python 运行时维护，成本高且难以跟上上游能力。
+- State writes for `AgentRun` / `AgentTask` — the **Agent run** (`Agent 编排运行`) and **Agent work unit** (`Agent 工作单元`) — are scattered across orchestration, governance, and workers, so adding a second executor risks dual-write races.
+- The event stream is derived from the run's current status, so fine-grained tool-call and step events cannot be replayed.
+- The six domain tools in the tool pool are in-process synchronous functions; the capability allowlist only partially applies at dispatch time, and cross-process calls need a new authorization boundary.
+- The agent loop, provider adapters, streaming output, and cancellation semantics have long been maintained by a bespoke Python runtime, at high cost and with difficulty keeping up with upstream capabilities.
 
-pi 是一个 MIT 许可的 TypeScript agent harness。`@earendil-works/pi-agent-core` 提供 agent loop、工具调度、取消和事件，`@earendil-works/pi-ai` 提供 provider 适配与流式模型调用；两者当前版本为 1.3.0，要求 Node ≥ 22.19。项目决定采用这两个包承载运行层，但产品边界仍是 408 数据结构 **备考学习闭环**，不是通用 Agent 平台。
+pi is an MIT-licensed TypeScript agent harness. `@earendil-works/pi-agent-core` provides the agent loop, tool scheduling, cancellation, and events; `@earendil-works/pi-ai` provides provider adapters and streaming model calls. Both are currently at version 1.3.0 and require Node ≥ 22.19. The project adopts these two packages for the runtime layer, while the product boundary remains the 408 data-structures **exam-prep learning loop** (`备考学习闭环`), not a general-purpose agent platform.
 
 ## Decision
 
-采用 pi 作为 **Agent 运行时** 的实现，形态为独立部署的 Node/TS sidecar 服务，代码位于新仓库 [`HeZ2z/agent-learning-agent-runtime`](https://github.com/HeZ2z/agent-learning-agent-runtime)。
+Adopt pi as the implementation of the **Agent runtime** (`Agent 运行时`): a separately deployed Node/TS sidecar service, with code in the new repository [`HeZ2z/agent-learning-agent-runtime`](https://github.com/HeZ2z/agent-learning-agent-runtime).
 
-- 精确锁定 `@earendil-works/pi-agent-core@1.3.0` 与 `@earendil-works/pi-ai@1.3.0`，不使用 `^` 或 `~` 范围。
-- 运行时以内部 HTTP 服务运行，不对外暴露；通过 Docker Compose 作为 `agent-runtime` 服务加入本地与演示环境。
-- FastAPI **后端服务** 保留 **AgentRun / AgentTask 状态权威**、领域事实、治理策略、工具实现、鉴权、审计、前端 SSE 契约和 embeddings。
-- 运行时通过内部接口调用后端工具并上报事件；它不直接连接 Postgres 或 Redis，也不直接写入任何学习领域事实。
+- Pin `@earendil-works/pi-agent-core@1.3.0` and `@earendil-works/pi-ai@1.3.0` exactly; do not use `^` or `~` ranges.
+- Run the runtime as an internal HTTP service that is not publicly exposed; add it as the `agent-runtime` service via Docker Compose for local and demo environments.
+- The FastAPI **backend service** (`后端服务`) retains **AgentRun / AgentTask state authority**, domain facts, governance policy, tool implementations, authorization, audit, the frontend SSE contract, and embeddings.
+- The runtime calls backend tools and reports events through internal endpoints; it never connects directly to Postgres or Redis and never writes any learning domain facts.
 
 ### Responsibility split
 
-| 能力 | 归属 |
+| Capability | Owner |
 | --- | --- |
-| agent loop、工具调度、单 run 并发控制 | pi 运行时 |
-| provider 选择、模型调用、流式增量、abort 传播 | pi 运行时（`pi-ai`） |
-| pi 原始事件到 canonical 事件的映射 | pi 运行时 |
-| 内存 run registry、健康检查 | pi 运行时 |
-| `AgentRun` / `AgentTask` 状态机与状态写入 | 后端服务 |
-| 领域事实、治理策略、能力白名单、审计 | 后端服务 |
-| 六个领域工具的实现与执行 | 后端服务（经内部 HTTP 暴露） |
-| 公开 API、前端 SSE 投影、embeddings | 后端服务 |
-| 超时 watchdog、失败收敛、灰度与回退 | 后端服务 |
+| Agent loop, tool scheduling, per-run concurrency control, and tool registration from `allowedTools` hints | pi runtime |
+| Provider selection, model calls, streaming deltas, abort propagation | pi runtime (`pi-ai`) |
+| Mapping raw pi events to canonical events | pi runtime |
+| In-memory run registry, health checks | pi runtime |
+| `AgentRun` / `AgentTask` state machine and state writes | Backend service |
+| Domain facts, governance policy, capability sets and allowlists, audit | Backend service |
+| Implementation and execution of the six domain tools | Backend service (exposed over internal HTTP) |
+| Public API, frontend SSE projection, embeddings | Backend service |
+| Timeout watchdog, failure convergence, canary rollout, and rollback | Backend service |
 
-六个领域工具是 `vector_retrieval_tool`、`read_learning_session`、`read_student_profile`、`read_learning_path_node`、`read_resource_studio_context` 和 `create_resource_studio_version`。TypeScript 侧只声明与后端 schema 对齐的 TypeBox 工具 schema 和 HTTP 桥接，不复制领域写入逻辑。
+The six domain tools are `vector_retrieval_tool`, `read_learning_session`, `read_student_profile`, `read_learning_path_node`, `read_resource_studio_context`, and `create_resource_studio_version`. The TypeScript side only declares TypeBox tool schemas aligned with the backend schemas and an HTTP bridge; it does not duplicate domain write logic.
 
 ### Deployment and credentials
 
-- 运行时镜像基于 Node ≥ 22.19，启动时校验两个 pi 包的精确版本；`GET /healthz` 返回 `{ status: "ok", version }`。
-- 后端到运行时使用服务级 Bearer token（`AGENT_RUNTIME_TOKEN`）；运行时只监听 Compose 内部网络，不映射公网端口。
-- 每次 run 由后端签发短期 **运行作用域凭据**。运行时在 `POST /v1/runs` 的 run spec 中收到它，并仅用它调用该 run 的工具接口与事件上报接口。
-- run token 至少绑定 `runId`，建议使用 `HMAC(secret, runId)` 或一次性随机 token 的哈希存储；后端使用常量时间比较，失败返回 401，越权工具返回 403。
-- 服务 token、run token、provider key 和完整工具入参不得写入事件、日志或前端响应。
+- The runtime image is based on Node ≥ 22.19 and verifies the exact versions of both pi packages at startup; `GET /healthz` returns `{ status: "ok", version }`.
+- The backend authenticates to the runtime with a service-level Bearer token (`AGENT_RUNTIME_TOKEN`); the runtime listens only on the Compose internal network and exposes no public port.
+- For each run, the backend issues a short-lived **run-scoped credential** (`运行作用域凭据`). The runtime receives it in the run spec of `POST /v1/runs` and uses it only to call that run's tool endpoints and event-reporting endpoint.
+- The run token is bound to at least `runId`; prefer `HMAC(secret, runId)` or hashed storage of a one-time random token. The backend compares in constant time, returns 401 on failure and 403 for tools beyond the allowed scope.
+- Service tokens, run tokens, provider keys, and full tool inputs must not appear in events, logs, or frontend responses.
 
 ### Runtime contract
 
-运行时对外提供以下内部 API：
+The runtime exposes the following internal APIs:
 
 | Method | Path | Behavior |
 | --- | --- | --- |
-| `POST` | `/v1/runs` | 接收 run spec，按 `runId` 幂等；成功返回 `202 { "accepted": true }` |
-| `GET` | `/v1/runs/{runId}/events` | SSE 输出 canonical 事件，支持按 `seq` 重连与 heartbeat |
-| `POST` | `/v1/runs/{runId}/cancel` | 触发 `agent.abort()`，按 `runId` 幂等；成功返回 202 |
-| `GET` | `/healthz` | 存活与版本检查 |
+| `POST` | `/v1/runs` | Accepts a run spec; idempotent by `runId`; returns `202 { "accepted": true }` on success |
+| `GET` | `/v1/runs/{runId}/events` | Streams canonical events over SSE; supports reconnect by `seq` and heartbeats |
+| `POST` | `/v1/runs/{runId}/cancel` | Triggers `agent.abort()`; idempotent by `runId`; returns 202 on success |
+| `GET` | `/healthz` | Liveness and version check |
 
-`POST /v1/runs` 的 run spec 至少包含：
+The run spec of `POST /v1/runs` contains at least:
 
 ```json
 {
   "runId": "uuid",
   "taskId": "uuid",
   "actionType": "generate_concept_explanation",
-  "capabilitySet": ["vector_retrieval_tool", "create_resource_studio_version"],
+  "capabilitySet": "learning_page_resource_artifact",
+  "allowedTools": ["vector_retrieval_tool", "create_resource_studio_version"],
   "input": {},
   "context": {},
   "toolBridge": {
@@ -74,113 +75,113 @@ pi 是一个 MIT 许可的 TypeScript agent harness。`@earendil-works/pi-agent-
 }
 ```
 
-运行时只把 `capabilitySet` 当作注册工具的依据；后端在执行工具时始终从 `AgentRun.capability_set` 重新校验，不信任请求体。
+`capabilitySet` is the backend capability-set name (`后端能力集名称`); `allowedTools` serves only as a hint for the tools the runtime registers. The backend always re-validates against `AgentRun.capability_set` when executing a tool and never trusts the request body.
 
-后端提供给运行时的内部接口：
+The backend provides the following internal endpoints to the runtime:
 
-- `POST /internal/agent-tools/{toolName}`：请求头 `X-Agent-Run-Id`、`X-Agent-Run-Token`，请求体 `{ "runId": "...", "args": { ... } }`；成功返回 `{ "ok": true, "result": ... }`，工具失败返回 `{ "ok": false, "error": { "code": "...", "message": "..." } }`。鉴权或越权使用 401/403，工具业务失败不伪装成传输错误。
-- `POST /internal/agent-runs/{runId}/events`：批量上报 canonical 事件，按 `(runId, seq)` 幂等；重复上报不重复插入。
-- 两个内部接口都不进入公开 OpenAPI 文档。
+- `POST /internal/agent-tools/{toolName}`: headers `X-Agent-Run-Id`, `X-Agent-Run-Token`, body `{ "runId": "...", "args": { ... } }`; success returns `{ "ok": true, "result": ... }`, tool failure returns `{ "ok": false, "error": { "code": "...", "message": "..." } }`. Authorization failures and out-of-scope calls use 401/403; tool business failures are not disguised as transport errors.
+- `POST /internal/agent-runs/{runId}/events`: reports canonical events in batches, idempotent by `(runId, seq)`; duplicate reports are not inserted twice.
+- Neither internal endpoint appears in the public OpenAPI document.
 
-canonical 事件字段固定为 `eventType`、`runId`、`seq`、`visibility`、`status`、`message`、`payload`、`createdAt`。`seq` 在每个 run 内单调递增，终态事件唯一，连接关闭后不再产生新事件。运行时的 SSE 用于内部排查和重连；后端事件日志才是持久化与前端投影的事实源。
+Canonical event fields are fixed as `eventType`, `runId`, `seq`, `visibility`, `status`, `message`, `payload`, `createdAt`. `seq` increases monotonically within each run, the terminal event is unique, and no new events are produced after the connection closes. The runtime's SSE is for internal diagnostics and reconnects; the backend event log is the source of truth for persistence and frontend projection.
 
-事件命名映射：
+Event name mapping:
 
-| pi 事件 | 运行时 canonical | 后端前端投影 |
+| pi event | Runtime canonical | Backend frontend projection |
 | --- | --- | --- |
 | `agent_start` | `run_started` | `turn_started` |
 | `tool_execution_start` | `agent_step_started` | `agent_step_started` |
-| `tool_execution_end` | `agent_step_completed` | 内部事件，不由前端直接消费 |
-| `agent_end`（正常，有产物） | `artifact_created` | `artifact_created` |
-| `agent_end`（正常） | `run_completed` | `turn_completed` |
-| `agent_end`（abort） | `run_cancelled` | `turn_stopped` |
-| `agent_end`（错误） | `run_failed` | `turn_failed` |
-| heartbeat | 不落事件表 | 仅保活 |
+| `tool_execution_end` | `agent_step_completed` | Internal event, not consumed directly by the frontend |
+| `agent_end` (normal, with artifact) | `artifact_created` | `artifact_created` |
+| `agent_end` (normal) | `run_completed` | `turn_completed` |
+| `agent_end` (abort) | `run_cancelled` | `turn_stopped` |
+| `agent_end` (error) | `run_failed` | `turn_failed` |
+| heartbeat | Not written to the event table | Keepalive only |
 
-前端 SSE 仍由后端从事件日志提供，事件名、字段和 `visibility=student` 语义保持不变；后端的 `/api/v1/agent-runs/{runId}/events` 是唯一前端契约，前端不直连运行时。
+The frontend SSE is still served by the backend from the event log, and event names, fields, and `visibility=student` semantics remain unchanged; the backend's `/api/v1/agent-runs/{runId}/events` is the sole frontend contract, and the frontend never connects to the runtime directly.
 
 ### Rollout and rollback
 
-- 后端配置 `agent_runtime_backend: "python" | "pi"`，默认 `python`；支持按 `action_type` 覆盖，用于逐 action 灰度。
-- 灰度顺序由 action 级别控制：先 `generate_concept_explanation`，再节点对话流、资料研读与画像分析、治理 Agent。
-- 只有确认运行时未接受 run（例如连接失败或明确的非 202 响应）时，dispatch 才允许回退 Python worker 或按配置标记失败；一旦返回 202，后续失败按该 run 失败处理，不自动重跑 Python，避免重复工具调用和双写。超时等无法确认是否接受的场景按失败收敛，不自动回退。
-- 回退操作是把 `agent_runtime_backend` 切回 `python`（或移除对应 action 覆盖）并重新部署后端；运行时可以继续运行，不需要数据迁移。
-- 取消由后端转发到运行时，运行时执行 `agent.abort()`；后端 watchdog 将超时或失去心跳的非终态 run 收敛为 `failed`，并记录 `failure_type=timeout`。取消不承诺强杀进程，也不回滚已经提交的领域事务。
+- The backend configures `agent_runtime_backend: "python" | "pi"`, defaulting to `python`; per-`action_type` overrides support action-by-action canary rollout.
+- Rollout order is controlled at the action level: `generate_concept_explanation` first, then the node conversation flow (`节点对话流`), material study (`资料研读`) and profile analysis (`画像分析`), and governance agents (`治理 Agent`).
+- Dispatch may fall back to the Python worker or mark a configured failure only when it is confirmed that the runtime did not accept the run (for example, a connection failure or an explicit non-202 response). Once 202 is returned, later failures are handled as failures of that run and are not automatically re-run in Python, avoiding duplicate tool calls and dual writes. Scenarios where acceptance cannot be confirmed, such as timeouts, converge to failure without automatic fallback.
+- Rollback means switching `agent_runtime_backend` back to `python` (or removing the corresponding action override) and redeploying the backend; the runtime may keep running and no data migration is needed.
+- Cancellation is forwarded by the backend to the runtime, which calls `agent.abort()`; the backend watchdog converges non-terminal runs that time out or lose their heartbeat to `failed` and records `failure_type=timeout`. Cancellation does not promise to kill the process or roll back already committed domain transactions.
 
 ## Alternatives considered
 
-| 方案 | 放弃理由 |
+| Option | Why rejected |
 | --- | --- |
-| **独立 sidecar HTTP 服务（采用）** | 进程隔离和部署边界清楚，健康检查、取消、灰度、回退和独立升级都可由 Compose 承载；代价是新增一个运维组件。 |
-| **CLI / RPC 方式调用 pi** | 后端为每个 run 启动 `pi --mode rpc` 或维护长驻 stdio 进程。省掉 HTTP 服务，但多 run 并发、背压、取消传播、进程回收、容器健康检查和可观测性都更差；工具回调仍需要一条 HTTP 桥，实际复杂度没有降低。 |
-| **Python 移植 pi** | 在 Python 中重写 agent loop、provider 适配和事件流，维护成本高，provider 行为难与上游保持一致，也失去 pi 版本升级带来的修复。 |
-| **保留现有 Python 运行时** | 无法解决状态写入分散、事件不可重放和工具跨进程调用的问题，agent loop 与 provider 适配仍需长期自研。 |
+| **Standalone sidecar HTTP service (adopted)** | Clear process isolation and deployment boundary; health checks, cancellation, canary rollout, rollback, and independent upgrades can all be carried by Compose; the cost is one more operational component. |
+| **Invoke pi via CLI / RPC** | The backend starts `pi --mode rpc` per run or maintains a long-lived stdio process. This removes the HTTP service, but multi-run concurrency, backpressure, cancellation propagation, process reaping, container health checks, and observability are all worse; tool callbacks still need an HTTP bridge, so actual complexity is not reduced. |
+| **Port pi to Python** | Rewriting the agent loop, provider adapters, and event stream in Python has high maintenance cost, makes provider behavior hard to keep consistent with upstream, and forgoes fixes from pi version upgrades. |
+| **Keep the existing Python runtime** | It cannot solve scattered state writes, non-replayable events, or cross-process tool calls, and the agent loop and provider adapters would still require long-term in-house maintenance. |
 
 ## Consequences
 
-- 运行层从 Python worker 中剥离，后端可以聚焦领域事实、状态机、治理、审计和前端契约；pi 负责它更擅长的 loop、provider、流式与取消。
-- 新增 Node ≥ 22.19、pnpm 和独立镜像/Compose 服务，本地开发与 CI 需要同时维护 Python 和 TypeScript 两条工具链。
-- pi 1.x 仍可能引入破坏性变更，因此精确 pin 到 1.3.0；任何升级都按独立 issue 处理，并必须通过 golden tests。
-- 跨语言调试、事件契约漂移和 run token 泄露成为新的边界风险；ADR 通过 canonical 事件、幂等事件日志、内部鉴权、run 级 token 和契约测试约束这些风险。
-- 运行时进程内存中的 run registry 不是事实源；进程重启后由后端 watchdog 收敛，未完成 run 不会伪装成成功。
-- pi-ai 不提供 embeddings，向量检索与 embeddings 继续留在后端；这不影响 `vector_retrieval_tool` 的现有行为。
-- 本 ADR 不改变 ADR-0030 的可见协作 Agent 领域边界，也不把运行时变成第二套产品状态机。
+- The runtime layer is separated from Python workers, allowing the backend to focus on domain facts, state machines, governance, audit, and frontend contracts; pi handles the loop, providers, streaming, and cancellation it is better at.
+- Adds Node ≥ 22.19, pnpm, and a separate image/Compose service; local development and CI must maintain both Python and TypeScript toolchains.
+- pi 1.x may still introduce breaking changes, so pin to 1.3.0 exactly; every upgrade is handled as a separate issue and must pass golden tests.
+- Cross-language debugging, event contract drift, and run-token leakage become new boundary risks; the ADR constrains these with canonical events, an idempotent event log, internal authorization, run-scoped tokens, and contract tests.
+- The in-memory run registry in the runtime process is not a source of truth; after a process restart, the backend watchdog converges runs, and unfinished runs are never disguised as successful.
+- pi-ai does not provide embeddings; vector retrieval and embeddings remain in the backend, which does not change the existing behavior of `vector_retrieval_tool`.
+- This ADR does not change the visible collaboration-agent domain boundary of ADR-0030, nor does it turn the runtime into a second product state machine.
 
 ## Risks and mitigations
 
-| 风险 | 缓解 |
+| Risk | Mitigation |
 | --- | --- |
-| pi 1.x 破坏性变更 | 精确 pin 1.3.0 并提交 lockfile；升级单独 issue，先跑 golden tests，再逐 action 放量。 |
-| Python 治理与 pi 编排双写竞争 | 阶段 0 先收口 `AgentRun` / `AgentTask` 状态写入；运行时没有数据库写权限；同一 run 只允许一个后端 dispatch；202 之后不回退 Python。 |
-| 跨语言调试困难 | 所有日志、事件和错误都携带 `runId` / `taskId`；canonical 事件日志可重放；用 mock runtime 做后端集成测试，用 faux provider 做运行时测试。 |
-| 事件契约漂移 | canonical schema 由运行时单点定义，后端映射到既有前端事件名；映射表和 golden tests 纳入 CI，变更需同步更新本 ADR。 |
-| 新增运维组件 | 仅内网可达、healthcheck、资源限制、重启策略和 watchdog；默认 `python`，运行时故障不影响主流程。 |
-| 运行时重启丢内存状态 | 不使用内存 registry 作为事实源；后端 watchdog 收敛超时 run；学生重试创建新 run，不复用旧执行态。 |
-| token 或敏感入参泄露 | 服务 token 与 run token 分离；常量时间比较；日志脱敏；事件 payload 不记录 provider key、完整 prompt 或工具入参。 |
+| Breaking changes in pi 1.x | Pin 1.3.0 exactly and commit the lockfile; upgrades use a separate issue, run golden tests first, then roll out action by action. |
+| Dual-write races between Python governance and pi orchestration | Phase 0 first consolidates `AgentRun` / `AgentTask` state writes; the runtime has no database write permission; only one backend dispatch per run; no fallback to Python after 202. |
+| Difficult cross-language debugging | All logs, events, and errors carry `runId` / `taskId`; the canonical event log is replayable; use a mock runtime for backend integration tests and a faux provider for runtime tests. |
+| Event contract drift | The canonical schema is defined in one place by the runtime, and the backend maps it to existing frontend event names; the mapping table and golden tests go into CI, and changes must update this ADR in sync. |
+| New operational component | Internal-network-only reachability, healthcheck, resource limits, restart policy, and watchdog; `python` remains the default, so runtime failures do not affect the main flow. |
+| Runtime restart loses in-memory state | Do not use the in-memory registry as a source of truth; the backend watchdog converges timed-out runs; a student retry creates a new run and never reuses the old execution state. |
+| Token or sensitive input leakage | Separate service tokens from run tokens; constant-time comparison; log redaction; event payloads never record provider keys, full prompts, or tool inputs. |
 
 ## Phases
 
-本 ADR 由 [issue #10](https://github.com/HeZ2z/agent-learning/issues/10) 交付，整体迁移由 [Epic #12](https://github.com/HeZ2z/agent-learning/issues/12) 跟踪。阶段 0 不引入 pi 依赖，先把后端边界做真，再开始阶段 1。
+This ADR is delivered by [issue #10](https://github.com/HeZ2z/agent-learning/issues/10), and the overall migration is tracked by [Epic #12](https://github.com/HeZ2z/agent-learning/issues/12). Phase 0 introduces no pi dependency; it first makes the backend boundary real, then Phase 1 begins.
 
-### Phase 0 — 后端硬化（pi 迁移前置）
+### Phase 0 — Backend hardening (prerequisite for the pi migration)
 
-- [backend #7](https://github.com/HeZ2z/agent-learning-backend/issues/7)：所有 run/task 状态写入经过 orchestration，补齐 `AgentTaskStatus` 状态机。
-- [backend #8](https://github.com/HeZ2z/agent-learning-backend/issues/8)：新增 `agent_run_events` 事件表，SSE 改为回放 + tail。
-- [backend #9](https://github.com/HeZ2z/agent-learning-backend/issues/9)：内部工具 API、run token 与运行作用域能力强制。
-- [backend #10](https://github.com/HeZ2z/agent-learning-backend/issues/10)：清理死 worker 路径和 dispatch/dependency 记账。
-- [backend #11](https://github.com/HeZ2z/agent-learning-backend/issues/11)：补齐 PostgreSQL + Redis 的后端 CI。
+- [backend #7](https://github.com/HeZ2z/agent-learning-backend/issues/7): All run/task state writes go through orchestration; complete the `AgentTaskStatus` state machine.
+- [backend #8](https://github.com/HeZ2z/agent-learning-backend/issues/8): Add the `agent_run_events` event table; change SSE to replay + tail.
+- [backend #9](https://github.com/HeZ2z/agent-learning-backend/issues/9): Internal tool API, run token, and run-scoped capability enforcement.
+- [backend #10](https://github.com/HeZ2z/agent-learning-backend/issues/10): Remove dead worker paths and clean up dispatch/dependency accounting.
+- [backend #11](https://github.com/HeZ2z/agent-learning-backend/issues/11): Complete backend CI with PostgreSQL + Redis.
 
-**Exit criteria**：状态写入只有一个入口；事件可按 `seq` 重放；内部工具 API 的 401/403 与幂等事件上报有测试；全量 `uv run pytest` 通过；后端仍未依赖 pi。
+**Exit criteria**: state writes have a single entry point; events can be replayed by `seq`; the internal tool API's 401/403 behavior and idempotent event reporting are tested; the full `uv run pytest` passes; the backend still does not depend on pi.
 
-### Phase 1 — pi sidecar 与首个纵切
+### Phase 1 — pi sidecar and the first vertical slice
 
-- [runtime #1](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/1)：bootstrap Node/TS 服务、精确依赖、`/v1/runs`、SSE、cancel、healthcheck 与 CI。
-- [runtime #2](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/2)：canonical 事件契约、pi 事件映射、断线重连与 golden tests。
-- [runtime #3](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/3)：后端工具桥、abort 传播、超时与错误映射。
-- [runtime #4](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/4)：`generate_concept_explanation` 首个 action handler。
-- [root #11](https://github.com/HeZ2z/agent-learning/issues/11)：将 runtime 注册为根仓库第三子模块。
-- [backend #12](https://github.com/HeZ2z/agent-learning-backend/issues/12)：pi dispatch 客户端、feature flag、超时/取消/5xx 测试。
+- [runtime #1](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/1): Bootstrap the Node/TS service, exact dependencies, `/v1/runs`, SSE, cancel, healthcheck, and CI.
+- [runtime #2](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/2): Canonical event contract, pi event mapping, reconnect after disconnection, and golden tests.
+- [runtime #3](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/3): Backend tool bridge, abort propagation, timeouts, and error mapping.
+- [runtime #4](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/4): First action handler for `generate_concept_explanation`.
+- [root #11](https://github.com/HeZ2z/agent-learning/issues/11): Register the runtime as the third submodule of the root repository.
+- [backend #12](https://github.com/HeZ2z/agent-learning-backend/issues/12): pi dispatch client, feature flag, and timeout/cancellation/5xx tests.
 
-**Exit criteria**：`agent_runtime_backend=pi` 时 `generate_concept_explanation` 可在 mock 或 faux provider 下端到端完成；前端 SSE 事件名不变；取消、超时和 5xx 均有测试；默认配置仍走 Python。
+**Exit criteria**: with `agent_runtime_backend=pi`, `generate_concept_explanation` completes end to end under a mock or faux provider; frontend SSE event names are unchanged; cancellation, timeouts, and 5xx are all tested; the default configuration still uses Python.
 
-### Phase 2 — 业务迁移（逐 action 收编）
+### Phase 2 — Business migration (action-by-action adoption)
 
-- [backend #13](https://github.com/HeZ2z/agent-learning-backend/issues/13)：概念讲解工作流迁移到 pi。
-- [backend #14](https://github.com/HeZ2z/agent-learning-backend/issues/14)：节点对话 turn 流式迁移到 pi。
-- [backend #15](https://github.com/HeZ2z/agent-learning-backend/issues/15)：资料研读与画像分析的 LLM 调用迁移到 pi。
-- [backend #16](https://github.com/HeZ2z/agent-learning-backend/issues/16)：Critic / Council / revision agents 迁移到 pi。
+- [backend #13](https://github.com/HeZ2z/agent-learning-backend/issues/13): Migrate the concept explanation workflow to pi.
+- [backend #14](https://github.com/HeZ2z/agent-learning-backend/issues/14): Migrate node conversation turn streaming to pi.
+- [backend #15](https://github.com/HeZ2z/agent-learning-backend/issues/15): Migrate the LLM calls for material study and profile analysis to pi.
+- [backend #16](https://github.com/HeZ2z/agent-learning-backend/issues/16): Migrate Critic / Council / revision agents to pi.
 
-**Exit criteria**：每个 action 都有 parity 测试和独立回退开关；前端契约、治理结论和学习事实写入语义不回归；任一 action 可单独切回 Python。
+**Exit criteria**: every action has parity tests and an independent rollback switch; frontend contracts, governance conclusions, and learning-fact write semantics do not regress; any action can be switched back to Python independently.
 
-### Phase 3 — 收尾
+### Phase 3 — Wrap-up
 
-- [backend #17](https://github.com/HeZ2z/agent-learning-backend/issues/17)：默认切换到 pi，退役旧 Python worker。
+- [backend #17](https://github.com/HeZ2z/agent-learning-backend/issues/17): Switch the default to pi and retire the old Python workers.
 
-**Exit criteria**：默认 `agent_runtime_backend=pi`；旧 Python worker 与重复 dispatch 路径删除；运行手册记录通过重新部署上一个后端镜像回退的方式；删除配置开关前完成约定的 bake 期。
+**Exit criteria**: `agent_runtime_backend=pi` is the default; old Python workers and duplicate dispatch paths are removed; the runbook records rollback by redeploying the previous backend image; the agreed bake period completes before configuration switches are removed.
 
 ## Superseded decision
 
-`docs/plan/agent-runtime-orchestration-and-tool-pool-refactor-plan.md` 中“不引入微服务、不新增依赖”的运行时决策由本 ADR 取代。该计划中的 `Agent 编排运行` / `Agent 工具池` 模块拆分、工具注册与 dispatch 收口仍然有效，作为历史设计参考保留；其“待实施”状态仅描述当时的模块拆分工作，不再代表运行时部署决策。
+The "no microservices, no new dependencies" runtime decision in `docs/plan/agent-runtime-orchestration-and-tool-pool-refactor-plan.md` is superseded by this ADR. The module split of **Agent run** (`Agent 编排运行`) / **Agent tool pool** (`Agent 工具池`), tool registration, and dispatch consolidation in that plan remain valid as historical design reference; its "pending implementation" status describes only the module-split work at that time and no longer represents the runtime deployment decision.
 
 ## References
 
