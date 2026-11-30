@@ -1,0 +1,34 @@
+knowledge_node_id: "KB/sorting/quick_sort"
+practice_items:
+  - id: quiz_01
+    type: practice_quiz
+    max_score: 40
+    questions:
+      - question_id: "q1"
+        prompt: "快速排序的核心操作是？"
+        options:
+          - value: "A"
+            label: "划分（Partition）"
+          - value: "B"
+            label: "归并（Merge）"
+          - value: "C"
+            label: "建堆"
+          - value: "D"
+            label: "直接插入"
+        correct_answer: "A"
+      - question_id: "q2"
+        prompt: "快速排序在什么情况下时间复杂度退化为 O(n²)？"
+        options:
+          - value: "A"
+            label: "待排序序列已经有序（且选第一个元素为基准）"
+          - value: "B"
+            label: "待排序序列完全逆序"
+          - value: "C"
+            label: "待排序序列随机排列"
+          - value: "D"
+            label: "待排序序列长度为 1"
+        correct_answer: "A"
+  - id: code_01
+    type: code_case
+    max_score: 60
+    stub: ""

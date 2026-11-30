@@ -1,0 +1,16 @@
+knowledgeNodeId: KB/stack_queue/stack_bracket_match
+title: 栈与括号匹配
+sourceKind: knowledge_node
+segments:
+  - segmentId: KB/stack_queue/stack_bracket_match#segment:definition
+    label: 栈的定义
+    text: 栈是限定仅在表尾进行插入和删除操作的线性表，后进先出（LIFO）。栈顶是允许操作的一端，栈底是固定端。基本操作包括入栈 push 和出栈 pop。
+  - segmentId: KB/stack_queue/stack_bracket_match#segment:algorithm
+    label: 括号匹配算法
+    text: 括号匹配利用栈的后进先出特性：遇到左括号入栈，遇到右括号时检查栈顶是否为匹配的左括号，匹配则出栈，不匹配则返回失败。遍历结束后栈为空则匹配成功。
+  - segmentId: KB/stack_queue/stack_bracket_match#segment:boundary
+    label: 边界条件
+    text: 括号匹配需处理三种边界：遍历过程中栈为空时出现右括号（右括号多余），遍历结束后栈非空（左括号多余），括号类型不匹配（如 '(' 与 ']'）。
+  - segmentId: KB/stack_queue/stack_bracket_match#segment:complexity
+    label: 复杂度
+    text: 栈的 push 和 pop 操作均为 O(1)。括号匹配遍历字符串一次，每个字符最多入栈出栈一次，总时间复杂度 O(n)，空间复杂度 O(n)（最坏情况下全部为左括号）。

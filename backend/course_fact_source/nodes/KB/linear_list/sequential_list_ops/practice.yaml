@@ -1,0 +1,34 @@
+knowledge_node_id: "KB/linear_list/sequential_list_ops"
+practice_items:
+  - id: quiz_01
+    type: practice_quiz
+    max_score: 40
+    questions:
+      - question_id: "q1"
+        prompt: "顺序表中，第 i 个元素的存储地址计算公式为 LOC(ai) = LOC(a1) + (i-1) × L，其中 L 表示？"
+        options:
+          - value: "A"
+            label: "每个元素占用的存储单元数"
+          - value: "B"
+            label: "数组的长度"
+          - value: "C"
+            label: "元素的个数"
+          - value: "D"
+            label: "最后一个元素的地址"
+        correct_answer: "A"
+      - question_id: "q2"
+        prompt: "在长度为 n 的顺序表中插入一个元素，平均需要移动多少个元素？"
+        options:
+          - value: "A"
+            label: "n"
+          - value: "B"
+            label: "n/2"
+          - value: "C"
+            label: "(n-1)/2"
+          - value: "D"
+            label: "n-1"
+        correct_answer: "B"
+  - id: code_01
+    type: code_case
+    max_score: 60
+    stub: ""

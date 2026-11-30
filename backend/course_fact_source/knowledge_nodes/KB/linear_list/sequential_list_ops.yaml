@@ -1,0 +1,16 @@
+knowledgeNodeId: KB/linear_list/sequential_list_ops
+title: 顺序表基础操作
+sourceKind: knowledge_node
+segments:
+  - segmentId: KB/linear_list/sequential_list_ops#segment:definition
+    label: 定义
+    text: 顺序表是用一组地址连续的存储单元依次存储线性表中的数据元素，逻辑上相邻的元素在物理位置上也相邻。顺序表支持随机存取，即通过下标可在 O(1) 时间内访问任意元素。
+  - segmentId: KB/linear_list/sequential_list_ops#segment:insert
+    label: 插入操作
+    text: 在顺序表第 i 个位置插入元素时，需要将从第 i 个到第 n 个元素依次后移一位，平均移动 n/2 个元素，时间复杂度为 O(n)。
+  - segmentId: KB/linear_list/sequential_list_ops#segment:delete
+    label: 删除操作
+    text: 删除顺序表第 i 个位置的元素时，需要将第 i+1 个到第 n 个元素依次前移一位，平均移动 (n-1)/2 个元素，时间复杂度为 O(n)。
+  - segmentId: KB/linear_list/sequential_list_ops#segment:complexity
+    label: 复杂度分析
+    text: 顺序表按值查找需要遍历，时间复杂度 O(n)；按位查找 O(1)；插入和删除 O(n)。空间复杂度 O(n)。顺序表适用于查找频繁、插入删除较少的场景。

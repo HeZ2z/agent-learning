@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>408 备考学习闭环 — 动效演示 v2</title>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   Design Tokens (mirrors project tokens.css)
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  --blue: #2457d6; --blue-strong: #173fa4; --blue-soft: #e7efff;
+  --teal: #0f766e; --teal-soft: #dff7ef;
+  --border: #d8e0ec; --border-strong: #b9c6d8;
+  --muted: #647084; --text: #172033;
+  --surface: #ffffff; --surface-muted: #f8fafc;
+  --bg: #f4f6f8; --bg-gradient: linear-gradient(180deg, #f7f9fc 0%, #eef3f8 100%);
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 10px; --radius-xl: 14px; --radius-full: 999px;
+  --shadow-line: 0 1px 0 rgb(15 23 42 / 5%);
+  --shadow-soft: 0 18px 48px rgb(30 41 59 / 8%);
+  --shadow-card: 0 10px 24px rgb(15 23 42 / 8%);
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px;
+
+  --duration-fast: 120ms; --duration-normal: 200ms; --duration-slow: 350ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --stagger-delay: 60ms;
+  --typewriter-cursor-color: var(--blue);
+  --typewriter-cursor-width: 2px;
+  --skeleton-base: var(--border);
+  --skeleton-shine: #eef3f8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg-gradient); color: var(--text); line-height: 1.55;
+  padding: 40px 20px;
+}
+h1 { font-size: 1.5rem; margin-bottom: 6px; }
+.eyebrow { color: var(--muted); font-size: 0.85rem; font-weight: 650; margin-bottom: 4px; }
+.section { max-width: 1080px; margin: 0 auto 48px; }
+.section h2 { font-size: 1.05rem; color: var(--blue); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.section > p { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
+.page-label { font-size: 0.72rem; color: var(--teal); background: var(--teal-soft); padding: 2px 8px; border-radius: var(--radius-full); font-weight: 700; white-space: nowrap; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+  box-shadow: var(--shadow-line);
+  transition: box-shadow var(--duration-normal) var(--ease-out),
+              transform var(--duration-normal) var(--ease-out),
+              border-color var(--duration-fast) ease;
+}
+.card:hover {
+  box-shadow: var(--shadow-soft);
+  transform: translateY(-2px);
+  border-color: var(--blue-soft);
+}
+.card h3 { font-size: 1rem; margin-bottom: 8px; }
+.card .desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+
+/* ═══════════════════════════════════════════
+   1. Glow Button
+   ═══════════════════════════════════════════ */
+.btn-glow {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 18px; border: 0; border-radius: var(--radius-md);
+  background: var(--blue); color: #fff; font: inherit; font-weight: 600;
+  cursor: pointer; position: relative; overflow: hidden;
+  transition: background var(--duration-fast) ease,
+              transform var(--duration-fast) var(--ease-out),
+              box-shadow var(--duration-normal) var(--ease-out);
+  box-shadow: 0 4px 14px rgb(36 87 214 / 25%);
+}
+.btn-glow::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at center, rgb(255 255 255 / 18%) 0%, transparent 70%);
+  opacity: 0; transition: opacity var(--duration-fast) ease;
+}
+.btn-glow:hover { background: var(--blue-strong); transform: translateY(-1px); box-shadow: 0 8px 24px rgb(36 87 214 / 35%); }
+.btn-glow:hover::after { opacity: 1; }
+.btn-glow:active { transform: translateY(0) scale(0.98); }
+.btn-glow:disabled { background: var(--muted); box-shadow: none; cursor: not-allowed; }
+.btn-glow:disabled::after { display: none; }
+
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text); font: inherit; font-weight: 600;
+  cursor: pointer; transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease;
+}
+.btn-secondary:hover { border-color: var(--blue); background: var(--blue-soft); }
+
+/* ═══════════════════════════════════════════
+   2. Elastic Chips
+   ═══════════════════════════════════════════ */
+.chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 8px 14px; border: 1px solid var(--border); border-radius: 20px;
+  background: var(--surface); cursor: pointer; font-size: 0.85rem;
+  transition: border-color var(--duration-normal) var(--ease-spring),
+              background var(--duration-normal) var(--ease-spring),
+              transform var(--duration-normal) var(--ease-spring),
+              color var(--duration-normal) var(--ease-spring);
+  user-select: none;
+}
+.chip:hover { border-color: var(--blue); background: var(--blue-soft); transform: scale(1.05); color: var(--blue); }
+.chip.selected { border-color: var(--blue); background: var(--blue); color: #fff; transform: scale(1.02); }
+.chip.disabled { opacity: 0.45; cursor: not-allowed; }
+.chip.disabled:hover { border-color: var(--border); background: var(--surface); transform: none; color: inherit; }
+
+/* ═══════════════════════════════════════════
+   3. Pulse + Pop-in Badge
+   ═══════════════════════════════════════════ */
+.pulse-dot {
+  display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--teal); margin-right: 6px; vertical-align: middle;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(15 118 110 / 40%); }
+  50% { box-shadow: 0 0 0 10px rgb(15 118 110 / 0%); }
+}
+.badge-pop {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 20px;
+  background: var(--teal-soft); color: var(--teal); font-size: 0.72rem; font-weight: 700;
+  animation: popIn var(--duration-slow) var(--ease-spring);
+}
+@keyframes popIn {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════
+   4. Gradient Progress (transform: scaleX)
+   ═══════════════════════════════════════════ */
+.progress-wrap { margin: 8px 0; }
+.progress-bar {
+  height: 6px; border-radius: 3px; background: var(--border); overflow: hidden;
+  transform-origin: left center;
+}
+.progress-fill {
+  height: 100%; border-radius: 3px; transform-origin: left center;
+  background: linear-gradient(90deg, var(--blue), #4f8fff);
+  transform: scaleX(0);
+  transition: transform 0.6s var(--ease-out);
+  will-change: transform;
+}
+.progress-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+/* ═══════════════════════════════════════════
+   5. Ripple (lowest priority, keep minimal)
+   ═══════════════════════════════════════════ */
+.btn-ripple {
+  padding: 10px 18px; border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--surface); font: inherit; cursor: pointer;
+  position: relative; overflow: hidden;
+  transition: border-color var(--duration-fast) ease;
+}
+.btn-ripple:hover { border-color: var(--blue); }
+.ripple-effect {
+  position: absolute; border-radius: 50%;
+  background: rgb(36 87 214 / 12%);
+  transform: scale(0); animation: ripple 0.6s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes ripple {
+  to { transform: scale(4); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════
+   6. Skeleton (pure CSS, state-driven)
+   ═══════════════════════════════════════════ */
+.skeleton {
+  background: linear-gradient(90deg,
+    var(--skeleton-base) 0%,
+    var(--skeleton-shine) 50%,
+    var(--skeleton-base) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+.skeleton-line { height: 13px; margin-bottom: 10px; }
+.skeleton-line:last-child { width: 60%; }
+.skeleton-card { height: 80px; border-radius: var(--radius-md); }
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* ═══════════════════════════════════════════
+   7. Stagger Entrance (subtle, no emoji)
+   ═══════════════════════════════════════════ */
+.stagger-item {
+  padding: 12px 16px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); margin-bottom: 8px;
+  opacity: 0; transform: translateY(10px);
+  animation: staggerIn 0.35s var(--ease-out) forwards;
+  font-size: 0.88rem;
+}
+.stagger-item:nth-child(1) { animation-delay: calc(var(--stagger-delay) * 1); }
+.stagger-item:nth-child(2) { animation-delay: calc(var(--stagger-delay) * 2); }
+.stagger-item:nth-child(3) { animation-delay: calc(var(--stagger-delay) * 3); }
+.stagger-item:nth-child(4) { animation-delay: calc(var(--stagger-delay) * 4); }
+.stagger-item:nth-child(5) { animation-delay: calc(var(--stagger-delay) * 5); }
+@keyframes staggerIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════
+   8. Typewriter (fixed container, button static)
+   ═══════════════════════════════════════════ */
+.typewriter-panel {
+  display: grid;
+  gap: 12px;
+}
+.typewriter-panel__output {
+  min-height: 140px;
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+.typewriter-text {
+  margin: 0;
+  white-space: pre-wrap;
+  /* cursor blink follows text */
+}
+.typewriter-text.typing {
+  border-right: var(--typewriter-cursor-width) solid var(--typewriter-cursor-color);
+  animation: cursorBlink 0.8s step-end infinite;
+}
+@keyframes cursorBlink {
+  50% { border-color: transparent; }
+}
+.typewriter-text.done {
+  border-right: none;
+}
+.typewriter-panel__actions {
+  /* button stays here, never moves */
+}
+.typewriter-duration {
+  font-size: 0.75rem; color: var(--muted); margin-top: 4px;
+}
+
+/* ═══════════════════════════════════════════
+   10. Status Flow
+   ═══════════════════════════════════════════ */
+.status-flow {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 0.82rem; padding: 14px 18px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.status-step {
+  display: flex; align-items: center; gap: 5px;
+  color: var(--muted); transition: color var(--duration-slow) var(--ease-out), font-weight var(--duration-slow) ease;
+}
+.status-step.active { color: var(--blue); font-weight: 700; }
+.status-step.done { color: var(--teal); }
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+  transition: background var(--duration-slow) var(--ease-out);
+}
+.status-arrow { color: var(--border-strong); margin: 0 1px; font-size: 0.75rem; }
+
+/* ═══════════════════════════════════════════
+   11. Glass Morphism
+   ═══════════════════════════════════════════ */
+.glass-stage {
+  background: linear-gradient(135deg, #e0ecff 0%, #ede0ff 40%, #e0f0ff 70%, #e0ecff 100%);
+  padding: 40px 24px; border-radius: var(--radius-xl);
+}
+.glass-card {
+  background: rgb(255 255 255 / 55%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  box-shadow: var(--shadow-soft);
+  max-width: 420px;
+}
+.glass-card h3 { margin-bottom: 12px; }
+.glass-card .glass-field { font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+.glass-card .glass-value { font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; }
+
+/* ═══════════════════════════════════════════
+   Demo UI helpers
+   ═══════════════════════════════════════════ */
+button { user-select: none; }
+.demo-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+/* ═══════════════════════════════════════════
+   prefers-reduced-motion
+   ═══════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .typewriter-text.typing { border-right: none; animation: none; }
+  .typewriter-panel__output { min-height: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+<section class="section">
+  <p class="eyebrow">408 备考学习闭环 · 动态视觉增强</p>
+  <h1>前端动效演示</h1>
+  <p style="color: var(--muted);">
+    CSS-first 策略：所有效果用纯 CSS transition / animation / keyframes 实现。
+    交互反馈由 class 切换驱动，JS 仅用于 demo 按钮触发。支持 prefers-reduced-motion 全局降级。
+  </p>
+</section>
+
+<!-- ═══════════════════════════ 1 ═══════════════════════════ -->
+<section class="section">
+  <h2>1. 发光按钮 <span class="page-label">全页面</span></h2>
+  <p>主行动按钮 hover 放射光泽、轻微上浮、阴影扩散；点击缩放按压反馈。禁用态灰显无光泽。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>默认 + Hover</h3>
+      <p class="desc">hover 这颗按钮看光泽扩散</p>
+      <button class="btn-glow">创建学习会话</button>
+    </div>
+    <div class="card">
+      <h3>禁用态</h3>
+      <p class="desc">按钮显式不可用</p>
+      <button class="btn-glow" disabled>提交反馈</button>
+    </div>
+    <div class="card">
+      <h3>次级按钮</h3>
+      <p class="desc">hover 边框变蓝、背景微蓝</p>
+      <button class="btn-secondary">取消</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ 2 ═══════════════════════════ -->
+<section class="section">
+  <h2>2. 弹性 Chip <span class="page-label">建档页</span><span class="page-label" style="margin-left:4px;">诊断页</span></h2>
+  <p>hover 放大并变色；选中蓝底白字；禁用态灰显。用于模块选择、卡点类型、选项卡片。</p>
+  <div class="card">
+    <h3>薄弱模块</h3>
+    <p class="desc">点击选中 / 取消选中体验弹性动画</p>
+    <div class="chip-group">
+      <span class="chip" onclick="this.classList.toggle('selected')">树与二叉树</span>
+      <span class="chip" onclick="this.classList.toggle('selected')">线性表</span>
+      <span class="chip disabled">栈与队列（暂未开放）</span>
+      <span class="chip" onclick="this.classList.toggle('selected')">排序</span>
+      <span class="chip" onclick="this.classList.toggle('selected')">字符串</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ 3 ═══════════════════════════ -->
+<section class="section">
+  <h2>3. 脉冲指示 + 弹入徽章 <span class="page-label">学习工作台</span><span class="page-label" style="margin-left:4px;">路径页</span></h2>
+  <p>脉冲点表示异步任务进行中；弹入徽章表示状态变化（新画像版本、路径更新）。</p>
+  <div class="grid">
+    <div class="card">
+      <h3><span class="pulse-dot"></span>判题进行中</h3>
+      <p class="desc">code_lab 提交后，任务处理时使用脉冲动画表示运行中</p>
+    </div>
+    <div class="card">
+      <h3>画像已更新 <span class="badge-pop" style="vertical-align:middle;">v2</span></h3>
+      <p class="desc">节点反馈提交后画像版本更新时，弹入徽章提示变化</p>
+      <button class="btn-glow" onclick="this.previousElementSibling.previousElementSibling.querySelector('.badge-pop').style.animation='none'; void this.previousElementSibling.previousElementSibling.querySelector('.badge-pop').offsetWidth; this.previousElementSibling.previousElementSibling.querySelector('.badge-pop').style.animation='popIn 350ms cubic-bezier(0.34,1.56,0.64,1)'" style="margin-top:8px;">重新触发弹入</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ 4 ═══════════════════════════ -->
+<section class="section">
+  <h2>4. 渐变进度条（scaleX）<span class="page-label">建档向导</span><span class="page-label" style="margin-left:4px;">诊断页</span></h2>
+  <p>使用 <code>transform: scaleX()</code> 而非 <code>width</code> 做进度动画，避免触发布局重排。</p>
+  <div class="card">
+    <h3>诊断进度</h3>
+    <div class="progress-wrap">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progFill" style="transform: scaleX(0.2)"></div>
+      </div>
+      <div class="progress-label"><span id="progLabel">第 1 / 5 题</span><span>20%</span></div>
+    </div>
+    <div class="demo-row">
+      <button class="btn-glow" onclick="advanceProg()">下一题</button>
+      <button class="btn-secondary" onclick="resetProg()">重置</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ 5 ═══════════════════════════ -->
+<section class="section">
+  <h2>5. 水波纹（最低优先级）<span class="page-label">学习工作台</span></h2>
+  <p>Material Design 风格点击波纹。由于需要 JS 计算坐标，优先级最低。按钮的 hover + active 已足够。</p>
+  <div class="card">
+    <h3>点击体验波纹扩散</h3>
+    <button class="btn-ripple" id="rippleBtn">点击产生波纹</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ 6 ═══════════════════════════ -->
+<section class="section">
+  <h2>6. 骨架屏 <span class="page-label">全页面</span></h2>
+  <p>纯 CSS shimmer 动画。React 组件根据 loading 状态切换骨架 / 真实内容。无 JS 动画开销。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>文本骨架</h3>
+      <div class="skeleton skeleton-line"></div>
+      <div class="skeleton skeleton-line"></div>
+      <div class="skeleton skeleton-line"></div>
+    </div>
+    <div class="card">
+      <h3>卡片骨架</h3>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ 7 ═══════════════════════════ -->
+<section class="section">
+  <h2>7. 逐项入场 <span class="page-label">学习工作台</span><span class="page-label" style="margin-left:4px;">路径页</span></h2>
+  <p>资源列表、对话消息、学习节点首次加载时依次轻微滑入。仅首次渲染触发，非循环动画。</p>
+  <div class="card" id="staggerSection">
+    <h3>当前学习包资源</h3>
+    <div id="staggerContainer">
+      <div class="stagger-item">个性化讲义 — 二叉树前序遍历递归思路</div>
+      <div class="stagger-item">知识结构卡 — 递归基例、访问顺序与空树处理</div>
+      <div class="stagger-item">练习题 — 前序遍历顺序判断与代码推导</div>
+      <div class="stagger-item">代码实操 — 二叉树前序遍历函数补全</div>
+    </div>
+    <button class="btn-glow" onclick="resetStagger()" style="margin-top:12px;">重新播放入场</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ 8 ═══════════════════════════ -->
+<section class="section">
+  <h2>8. 打字机效果（固定容器）<span class="page-label">学习工作台 · 对话区</span></h2>
+  <p>画像分析总结 / 诊断结论逐字出现。输出区固定高度（约 6 行），按钮在容器外稳定不动。支持 <code>prefers-reduced-motion</code> 下直接显示全文。</p>
+  <div class="card">
+    <div class="typewriter-panel">
+      <h3>画像分析总结</h3>
+      <div class="typewriter-panel__output">
+        <p class="typewriter-text" id="twText" style="color:var(--muted);">点击下方按钮生成画像摘要...</p>
+      </div>
+      <div class="typewriter-panel__actions">
+        <button class="btn-glow" id="twBtn" onclick="startTypewriter()">生成画像摘要</button>
+        <span class="typewriter-duration" id="twDuration"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ 10 ═══════════════════════════ -->
+<section class="section">
+  <h2>10. 状态流转线 <span class="page-label">学习工作台</span><span class="page-label" style="margin-left:4px;">路径页</span></h2>
+  <p>展示主学习闭环当前进度。已完成节点变 teal，当前节点变蓝加粗。状态变化时过渡着色。</p>
+  <div class="card">
+    <h3>学习闭环进度</h3>
+    <div class="status-flow" id="statusFlow">
+      <span class="status-step done"><span class="status-dot"></span>建档</span><span class="status-arrow">→</span>
+      <span class="status-step done"><span class="status-dot"></span>诊断</span><span class="status-arrow">→</span>
+      <span class="status-step active"><span class="status-dot"></span>学习中</span><span class="status-arrow">→</span>
+      <span class="status-step"><span class="status-dot"></span>待反馈</span><span class="status-arrow">→</span>
+      <span class="status-step"><span class="status-dot"></span>已完成</span>
+    </div>
+    <div class="demo-row">
+      <button class="btn-secondary" onclick="advanceFlow()">推进状态</button>
+      <button class="btn-secondary" onclick="resetFlow()">重置</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ 11 ═══════════════════════════ -->
+<section class="section glass-stage">
+  <h2>11. 毛玻璃卡片 <span class="page-label">路径页</span></h2>
+  <p>半透明模糊背景上的信息卡片。用于在渐变背景上浮层展示学习包摘要、画像信息。</p>
+  <div class="glass-card">
+    <h3>学习包摘要</h3>
+    <p class="glass-field">当前节点</p>
+    <p class="glass-value">二叉树前序遍历</p>
+    <p class="glass-field">薄弱模块</p>
+    <p class="glass-value">树与二叉树</p>
+    <p class="glass-field">卡点类型</p>
+    <p class="glass-value">代码实现困难</p>
+    <button class="btn-glow" style="margin-top:12px;">开始学习</button>
+  </div>
+</section>
+
+<script>
+/* ═══════ Demo-only JS (React would handle this via class/state) ═══════ */
+
+// 4. Progress
+let progStep = 1;
+function advanceProg() { progStep = Math.min(progStep + 1, 5); updateProg(); }
+function resetProg() { progStep = 1; updateProg(); }
+function updateProg() {
+  const pct = progStep / 5;
+  document.getElementById('progFill').style.transform = 'scaleX(' + pct + ')';
+  document.getElementById('progLabel').textContent = '第 ' + progStep + ' / 5 题';
+}
+
+// 5. Ripple
+document.getElementById('rippleBtn').addEventListener('click', function(e) {
+  const rect = this.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const size = Math.max(rect.width, rect.height) * 2;
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple-effect';
+  ripple.style.left = (x - size/2) + 'px';
+  ripple.style.top = (y - size/2) + 'px';
+  ripple.style.width = ripple.style.height = size + 'px';
+  this.appendChild(ripple);
+  ripple.addEventListener('animationend', function() { ripple.remove(); });
+});
+
+// 7. Stagger reset
+function resetStagger() {
+  const container = document.getElementById('staggerContainer');
+  const items = container.querySelectorAll('.stagger-item');
+  items.forEach(function(item) {
+    item.style.animation = 'none';
+    item.offsetHeight; // force reflow
+    item.style.animation = '';
+  });
+}
+
+// 8. Typewriter
+let twTimer = null;
+function startTypewriter() {
+  const el = document.getElementById('twText');
+  const btn = document.getElementById('twBtn');
+  const dur = document.getElementById('twDuration');
+  const text = '你的薄弱模块在树与二叉树，主要表现为递归基例理解和代码实现的困难。建议从二叉树前序遍历的递归实现开始，先巩固基例概念，再进入代码实操。系统已为你准备了个性化讲义、知识结构卡、练习题和代码实操案例，完成后将更新画像并规划后续学习路径。';
+  if (twTimer) clearInterval(twTimer);
+  el.textContent = '';
+  el.className = 'typewriter-text typing';
+  btn.disabled = true;
+  btn.textContent = '生成中...';
+  dur.textContent = '';
+  let i = 0;
+  const start = performance.now();
+  twTimer = setInterval(function() {
+    el.textContent += text[i];
+    i++;
+    if (i >= text.length) {
+      clearInterval(twTimer);
+      el.className = 'typewriter-text done';
+      btn.disabled = false;
+      btn.textContent = '重新生成';
+      const elapsed = ((performance.now() - start) / 1000).toFixed(1);
+      dur.textContent = '耗时 ' + elapsed + ' 秒';
+    }
+  }, 45);
+}
+
+// 10. Status flow
+let flowStep = 2; // 0=建档,1=诊断,2=学习中,3=待反馈,4=已完成
+function advanceFlow() {
+  flowStep = Math.min(flowStep + 1, 4);
+  updateFlow();
+}
+function resetFlow() { flowStep = 2; updateFlow(); }
+function updateFlow() {
+  var steps = document.querySelectorAll('#statusFlow .status-step');
+  steps.forEach(function(step, i) {
+    step.classList.remove('active', 'done');
+    if (i < flowStep) step.classList.add('done');
+    if (i === flowStep) step.classList.add('active');
+  });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,221 @@
+/* ==========================================================================
+   Design Tokens — v0.1 三层克制版 (70-90 tokens)
+   ==========================================================================
+
+   Layer 1 — Raw tokens      : 原始色值 / 间距值，仅供语义 token 引用
+   Layer 2 — Semantic tokens : 有业务含义的设计变量，组件主要消费层
+   Layer 3 — Component tokens: 高频基础组件专属变量
+
+   Breakpoint 约定 (@media 不能使用 CSS 变量，仅作文档):
+     sm: 640px  — mobile compact
+     md: 768px  — large phone / tablet
+     lg: 1024px — workspace switches to single column
+     xl: 1280px — wide desktop refinements
+   ========================================================================== */
+
+:root {
+  /* ── Layer 1: Raw tokens ── */
+
+  /* Gray scale */
+  --gray-50: #f8fafc;
+  --gray-100: #f4f6f8;
+  --gray-200: #eef3f8;
+  --gray-300: #d8e0ec;
+  --gray-400: #b9c6d8;
+  --gray-500: #94a3b8;
+  --gray-600: #647084;
+  --gray-700: #40516a;
+  --gray-800: #2d3748;
+  --gray-900: #172033;
+
+  /* Blue */
+  --blue-100: #e7efff;
+  --blue-200: #cbd9f2;
+  --blue-300: #c8d8f8;
+  --blue-500: #2457d6;
+  --blue-600: #2457d6;
+  --blue-700: #173fa4;
+
+  /* Accent */
+  --teal-600: #0f766e;
+  --teal-100: #dff7ef;
+  --amber-600: #b7791f;
+  --red-600: #b42318;
+  --red-100: #fef2f2;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-full: 999px;
+
+  /* Shadow */
+  --shadow-line: 0 1px 0 rgb(15 23 42 / 5%);
+  --shadow-soft: 0 18px 48px rgb(30 41 59 / 8%);
+  --shadow-card: 0 10px 24px rgb(15 23 42 / 8%);
+  --shadow-button: 0 8px 16px rgb(36 87 214 / 16%);
+
+  /* Typography */
+  --font-sans: "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --font-size-xs: 0.72rem;
+  --font-size-sm: 0.8rem;
+  --font-size-base: 0.875rem;
+  --font-size-md: 0.9rem;
+  --font-size-lg: 1rem;
+  --font-size-xl: 1.25rem;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-heavy: 750;
+  --font-weight-extrabold: 800;
+  --line-height-base: 1.5;
+  --line-height-tight: 1.35;
+
+  /* Focus ring */
+  --focus-ring: 0 0 0 2px var(--blue-100), 0 0 0 4px rgb(36 87 214 / 20%);
+
+  /* ── Layer 2: Semantic tokens ── */
+
+  --color-bg: var(--gray-100);
+  --color-bg-gradient: linear-gradient(180deg, #f7f9fc 0%, var(--gray-200) 100%);
+  --color-surface: #ffffff;
+  --color-surface-muted: var(--gray-50);
+  --color-surface-strong: var(--blue-100);
+  --color-border: var(--gray-300);
+  --color-border-strong: var(--gray-400);
+  --color-text: var(--gray-900);
+  --color-text-muted: var(--gray-600);
+  --color-primary: var(--blue-500);
+  --color-primary-hover: var(--blue-700);
+  --color-primary-soft: var(--blue-100);
+  --color-primary-border-soft: var(--blue-200);
+  --color-danger: var(--red-600);
+  --color-danger-soft: var(--red-100);
+  --color-teal: var(--teal-600);
+  --color-teal-soft: var(--teal-100);
+  --color-amber: var(--amber-600);
+  --color-disabled: var(--gray-500);
+
+  /* ── Layer 3: Component tokens ── */
+
+  /* Button */
+  --button-primary-bg: var(--color-primary);
+  --button-primary-bg-hover: var(--color-primary-hover);
+  --button-primary-text: #ffffff;
+  --button-primary-shadow: var(--shadow-button);
+  --button-height: 36px;
+  --button-height-lg: 40px;
+
+  /* Card / Panel */
+  --card-bg: var(--color-surface);
+  --card-bg-muted: var(--color-surface-muted);
+  --card-border: var(--color-border);
+  --card-radius: var(--radius-lg);
+  --card-shadow: var(--shadow-soft);
+  --card-padding: var(--space-4);
+
+  /* Input */
+  --input-bg: var(--color-surface-muted);
+  --input-bg-focus: var(--color-surface);
+  --input-border: var(--color-border-strong);
+  --input-border-focus: var(--color-primary);
+  --input-radius: var(--radius-xs);
+  --input-height: 44px;
+
+  /* Option chip */
+  --option-bg: var(--color-surface);
+  --option-bg-selected: var(--color-primary-soft);
+  --option-border: var(--color-border);
+  --option-border-selected: var(--color-primary);
+  --option-radius: var(--radius-md);
+
+  /* Dialog */
+  --dialog-overlay-bg: rgb(15 23 42 / 42%);
+  --dialog-bg: var(--color-surface);
+  --dialog-radius: var(--radius-lg);
+  --dialog-shadow: var(--shadow-soft);
+  --dialog-width-sm: 420px;
+  --dialog-width-md: 560px;
+
+  /* Status badge */
+  --badge-radius: var(--radius-full);
+
+  /* Glow button */
+  --button-glow-bg: radial-gradient(
+    circle at center,
+    rgb(255 255 255 / 18%) 0%,
+    transparent 70%
+  );
+
+  /* Glass morphism */
+  --glass-bg: rgb(255 255 255 / 55%);
+  --glass-blur: 16px;
+  --glass-border: rgb(255 255 255 / 70%);
+
+  /* ── Motion tokens ── */
+
+  --duration-fast: 120ms;
+  --duration-normal: 160ms;
+  --duration-slow: 220ms;
+  --ease-standard: ease;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-color: color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+  --transition-transform: transform var(--duration-normal) var(--ease-out);
+  --transition-modal: opacity var(--duration-normal) var(--ease-out),
+    transform var(--duration-normal) var(--ease-out);
+  --transition-fade: opacity var(--duration-fast) var(--ease-standard);
+
+  /* Spring easing */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Stagger */
+  --stagger-delay: 60ms;
+
+  /* Typewriter */
+  --typewriter-cursor-color: var(--color-primary);
+  --typewriter-cursor-width: 2px;
+
+  /* Skeleton */
+  --skeleton-base: var(--color-border);
+  --skeleton-shine: var(--color-surface-strong);
+
+  /* ── Backward-compatible aliases (legacy — migrate to semantic tokens) ── */
+
+  --surface: var(--color-surface);
+  --surface-muted: var(--color-surface-muted);
+  --surface-strong: var(--color-surface-strong);
+  --border: var(--color-border);
+  --border-strong: var(--color-border-strong);
+  --text: var(--color-text);
+  --muted: var(--color-text-muted);
+  --blue: var(--color-primary);
+  --blue-strong: var(--color-primary-hover);
+  --blue-soft: var(--color-primary-soft);
+  --teal: var(--color-teal);
+  --amber: var(--color-amber);
+  --danger: var(--color-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+  }
+}

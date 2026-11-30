@@ -1,0 +1,13 @@
+node_id: "KB/tree_binary_tree/preorder_recursive"
+module: "tree_binary_tree"
+title: "前序遍历"
+node_type: "remedial"
+knowledge_node_refs:
+  - "KB/tree_binary_tree/preorder_recursive"
+prerequisite_node_ids: []
+resource_template_refs:
+  - "static/personalized_note/preorder"
+  - "static/knowledge_card/preorder"
+  - "static/practice_quiz/preorder"
+  - "static/code_lab/preorder_recursive"
+practice_config_ref: "practice.yaml"

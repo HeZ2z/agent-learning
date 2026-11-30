@@ -1,0 +1,10 @@
+node_id: "KB/linear_list/sequential_list_ops"
+module: "linear_list"
+title: "顺序表基础操作"
+node_type: "remedial"
+knowledge_node_refs:
+  - "KB/linear_list/sequential_list_ops"
+prerequisite_node_ids: []
+resource_template_refs:
+  - "static/code_case/sequential_list"
+practice_config_ref: "practice.yaml"

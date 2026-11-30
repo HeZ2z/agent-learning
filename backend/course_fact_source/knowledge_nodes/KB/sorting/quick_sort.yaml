@@ -1,0 +1,19 @@
+knowledgeNodeId: KB/sorting/quick_sort
+title: 快速排序
+sourceKind: knowledge_node
+segments:
+  - segmentId: KB/sorting/quick_sort#segment:definition
+    label: 定义
+    text: 快速排序采用分治策略：从待排序序列中选取一个基准元素 pivot，将序列分为左右两部分，左边元素均小于 pivot，右边元素均大于 pivot，然后递归地对左右两部分进行快速排序。
+  - segmentId: KB/sorting/quick_sort#segment:partition
+    label: 划分过程
+    text: 划分以 pivot 为基准，通常选取第一个元素作为 pivot。使用两个指针 low 和 high 从两端向中间扫描：high 从右向左找小于 pivot 的元素，low 从左向右找大于 pivot 的元素，交换二者，直到 low 和 high 相遇，将 pivot 放到最终位置。
+  - segmentId: KB/sorting/quick_sort#segment:complexity
+    label: 复杂度
+    text: 快速排序最好和平均时间复杂度为 O(n log n)，最坏情况（序列已有序或逆序）为 O(n²)。空间复杂度取决于递归栈的深度，最好 O(log n)，最坏 O(n)。快速排序是不稳定排序。
+  - segmentId: KB/sorting/quick_sort#segment:optimization
+    label: 优化策略
+    text: 可以采用三者取中法选取 pivot 避免最坏情况；当子序列长度较小时切换到直接插入排序以减少递归开销；尾递归优化可以将最坏空间复杂度优化到 O(log n)。
+  - segmentId: KB/sorting/quick_sort#segment:pitfall
+    label: 常见误区
+    text: 划分过程中必须先移动 high 指针再移动 low 指针（当 pivot 选在左端时），否则可能导致最终 pivot 位置不正确。快速排序虽然平均性能最优，但不稳定且最坏情况下退化为 O(n²)，在 408 考试中需要能分析最坏情况。

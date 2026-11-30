@@ -1,0 +1,40 @@
+{
+  "sources": [
+    {
+      "fileName": "2026数据结构.pdf",
+      "sourceId": "CM/for-rag/2026-data-structure",
+      "sourceKind": "certified_textbook",
+      "title": "2026数据结构考研复习指导"
+    },
+    {
+      "fileName": "26考研数据结构复习建议.docx",
+      "sourceId": "CM/for-rag/2026-review-guidance",
+      "sourceKind": "review_guidance",
+      "title": "26考研数据结构复习建议"
+    },
+    {
+      "fileName": "数据结构期中考试试卷  .pdf",
+      "sourceId": "CM/for-rag/midterm-paper",
+      "sourceKind": "exam_paper",
+      "title": "数据结构期中考试试卷"
+    },
+    {
+      "fileName": "数据结构期中考试答案解析 .pdf",
+      "sourceId": "CM/for-rag/midterm-explanation",
+      "sourceKind": "exam_explanation",
+      "title": "数据结构期中考试答案解析"
+    },
+    {
+      "fileName": "数据结构期末考试.pdf",
+      "sourceId": "CM/for-rag/final-paper",
+      "sourceKind": "exam_paper",
+      "title": "数据结构期末考试试卷"
+    },
+    {
+      "fileName": "数据结构期末考试答案解析.pdf",
+      "sourceId": "CM/for-rag/final-explanation",
+      "sourceKind": "exam_explanation",
+      "title": "数据结构期末考试答案解析"
+    }
+  ]
+}

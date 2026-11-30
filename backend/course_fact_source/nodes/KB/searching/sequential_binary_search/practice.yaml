@@ -1,0 +1,34 @@
+knowledge_node_id: "KB/searching/sequential_binary_search"
+practice_items:
+  - id: quiz_01
+    type: practice_quiz
+    max_score: 40
+    questions:
+      - question_id: "q1"
+        prompt: "折半查找的前提条件是？"
+        options:
+          - value: "A"
+            label: "查找表必须有序且顺序存储"
+          - value: "B"
+            label: "查找表必须用链表存储"
+          - value: "C"
+            label: "查找表可以无序"
+          - value: "D"
+            label: "查找表必须是散列表"
+        correct_answer: "A"
+      - question_id: "q2"
+        prompt: "在长度为 15 的有序表中进行折半查找，查找失败时最多需要比较几次？"
+        options:
+          - value: "A"
+            label: "3"
+          - value: "B"
+            label: "4"
+          - value: "C"
+            label: "5"
+          - value: "D"
+            label: "15"
+        correct_answer: "B"
+  - id: code_01
+    type: code_case
+    max_score: 60
+    stub: ""

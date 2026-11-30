@@ -1,0 +1,274 @@
+BEGIN;
+
+CREATE TABLE alembic_version (
+    version_num VARCHAR(32) NOT NULL, 
+    CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
+);
+
+-- Running upgrade  -> 20260517_0001
+
+CREATE TYPE learning_session_state AS ENUM ('IDLE', 'PROFILING', 'DIAGNOSING', 'PATH_PLANNING', 'RESOURCE_GENERATING', 'AWAITING_FEEDBACK', 'UPDATING_PROFILE');
+
+CREATE TYPE learning_pack_status AS ENUM ('generating', 'ready', 'viewed', 'completed');
+
+CREATE TYPE resource_type AS ENUM ('personalized_note', 'knowledge_card', 'practice_quiz', 'mistake_analysis', 'code_lab', 'extra');
+
+CREATE TYPE task_kind AS ENUM ('learning_pack_generation', 'code_lab_submission');
+
+CREATE TYPE task_status AS ENUM ('queued', 'running', 'completed', 'failed');
+
+CREATE TYPE code_submission_status AS ENUM ('queued', 'running', 'completed', 'failed');
+
+CREATE TABLE learning_sessions (
+    student_id VARCHAR(128) NOT NULL, 
+    state learning_session_state NOT NULL, 
+    current_profile_id UUID, 
+    current_learning_path_id UUID, 
+    current_learning_pack_id UUID, 
+    profiling_context JSONB NOT NULL, 
+    diagnosis_context JSONB NOT NULL, 
+    material_reflection_context JSONB NOT NULL, 
+    orchestrator_context JSONB NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_learning_sessions PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_learning_sessions_student_id ON learning_sessions (student_id);
+
+CREATE TABLE async_tasks (
+    learning_session_id UUID, 
+    kind task_kind NOT NULL, 
+    status task_status NOT NULL, 
+    stage VARCHAR(128) NOT NULL, 
+    message TEXT NOT NULL, 
+    result JSONB, 
+    error TEXT NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_async_tasks PRIMARY KEY (id), 
+    CONSTRAINT ck_async_tasks_result_only_when_completed CHECK ((result IS NULL) OR (status = 'completed')), 
+    CONSTRAINT fk_async_tasks_learning_session_id_learning_sessions FOREIGN KEY(learning_session_id) REFERENCES learning_sessions (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_async_tasks_kind_status ON async_tasks (kind, status);
+
+CREATE INDEX ix_async_tasks_learning_session_id ON async_tasks (learning_session_id);
+
+CREATE TABLE student_profiles (
+    student_id VARCHAR(128) NOT NULL, 
+    learning_session_id UUID NOT NULL, 
+    version INTEGER NOT NULL, 
+    summary TEXT NOT NULL, 
+    goals JSONB NOT NULL, 
+    resource_preferences JSONB NOT NULL, 
+    weak_modules JSONB NOT NULL, 
+    stuck_point_types JSONB NOT NULL, 
+    knowledge_point_mastery JSONB NOT NULL, 
+    error_mode_stats JSONB NOT NULL, 
+    code_ability JSONB NOT NULL, 
+    path_planning_hints JSONB NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_student_profiles PRIMARY KEY (id), 
+    CONSTRAINT fk_student_profiles_learning_session_id_learning_sessions FOREIGN KEY(learning_session_id) REFERENCES learning_sessions (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_student_profiles_session_version UNIQUE (learning_session_id, version)
+);
+
+CREATE INDEX ix_student_profiles_learning_session_id ON student_profiles (learning_session_id);
+
+CREATE INDEX ix_student_profiles_student_id ON student_profiles (student_id);
+
+CREATE TABLE diagnostic_reports (
+    learning_session_id UUID NOT NULL, 
+    profile_id UUID, 
+    selected_question_ids JSONB NOT NULL, 
+    answers JSONB NOT NULL, 
+    weak_module_signals JSONB NOT NULL, 
+    stuck_point_signals JSONB NOT NULL, 
+    error_mode_tags JSONB NOT NULL, 
+    source_refs JSONB NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_diagnostic_reports PRIMARY KEY (id), 
+    CONSTRAINT fk_diagnostic_reports_learning_session_id_learning_sessions FOREIGN KEY(learning_session_id) REFERENCES learning_sessions (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_diagnostic_reports_profile_id_student_profiles FOREIGN KEY(profile_id) REFERENCES student_profiles (id) ON DELETE SET NULL
+);
+
+CREATE INDEX ix_diagnostic_reports_learning_session_id ON diagnostic_reports (learning_session_id);
+
+CREATE INDEX ix_diagnostic_reports_profile_id ON diagnostic_reports (profile_id);
+
+CREATE TABLE learning_paths (
+    learning_session_id UUID NOT NULL, 
+    profile_id UUID, 
+    version INTEGER NOT NULL, 
+    rationale TEXT NOT NULL, 
+    planning_context JSONB NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_learning_paths PRIMARY KEY (id), 
+    CONSTRAINT fk_learning_paths_learning_session_id_learning_sessions FOREIGN KEY(learning_session_id) REFERENCES learning_sessions (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_learning_paths_profile_id_student_profiles FOREIGN KEY(profile_id) REFERENCES student_profiles (id) ON DELETE SET NULL, 
+    CONSTRAINT uq_learning_paths_session_version UNIQUE (learning_session_id, version)
+);
+
+CREATE INDEX ix_learning_paths_learning_session_id ON learning_paths (learning_session_id);
+
+CREATE INDEX ix_learning_paths_profile_id ON learning_paths (profile_id);
+
+CREATE TABLE learning_path_nodes (
+    learning_path_id UUID NOT NULL, 
+    position INTEGER NOT NULL, 
+    node_type VARCHAR(64) NOT NULL, 
+    module VARCHAR(128) NOT NULL, 
+    title VARCHAR(255) NOT NULL, 
+    status VARCHAR(64) NOT NULL, 
+    knowledge_node_refs JSONB NOT NULL, 
+    rationale TEXT NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_learning_path_nodes PRIMARY KEY (id), 
+    CONSTRAINT fk_learning_path_nodes_learning_path_id_learning_paths FOREIGN KEY(learning_path_id) REFERENCES learning_paths (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_learning_path_nodes_path_position UNIQUE (learning_path_id, position)
+);
+
+CREATE INDEX ix_learning_path_nodes_learning_path_id ON learning_path_nodes (learning_path_id);
+
+CREATE TABLE learning_packs (
+    learning_session_id UUID NOT NULL, 
+    learning_path_node_id UUID NOT NULL, 
+    version INTEGER NOT NULL, 
+    status learning_pack_status NOT NULL, 
+    generation_context JSONB NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_learning_packs PRIMARY KEY (id), 
+    CONSTRAINT fk_learning_packs_learning_path_node_id_learning_path_nodes FOREIGN KEY(learning_path_node_id) REFERENCES learning_path_nodes (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_learning_packs_learning_session_id_learning_sessions FOREIGN KEY(learning_session_id) REFERENCES learning_sessions (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_learning_packs_node_version UNIQUE (learning_path_node_id, version)
+);
+
+CREATE INDEX ix_learning_packs_learning_path_node_id ON learning_packs (learning_path_node_id);
+
+CREATE INDEX ix_learning_packs_learning_session_id ON learning_packs (learning_session_id);
+
+CREATE TABLE node_feedback (
+    learning_session_id UUID NOT NULL, 
+    learning_path_node_id UUID NOT NULL, 
+    practice_performance JSONB NOT NULL, 
+    self_assessed_mastery VARCHAR(64), 
+    help_request VARCHAR(255), 
+    resource_completion JSONB NOT NULL, 
+    time_spent_seconds INTEGER, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_node_feedback PRIMARY KEY (id), 
+    CONSTRAINT fk_node_feedback_learning_path_node_id_learning_path_nodes FOREIGN KEY(learning_path_node_id) REFERENCES learning_path_nodes (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_node_feedback_learning_session_id_learning_sessions FOREIGN KEY(learning_session_id) REFERENCES learning_sessions (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_node_feedback_learning_path_node_id ON node_feedback (learning_path_node_id);
+
+CREATE INDEX ix_node_feedback_learning_session_id ON node_feedback (learning_session_id);
+
+CREATE TABLE resource_items (
+    learning_pack_id UUID NOT NULL, 
+    position INTEGER NOT NULL, 
+    type resource_type NOT NULL, 
+    title VARCHAR(255) NOT NULL, 
+    content JSONB NOT NULL, 
+    source_refs JSONB NOT NULL, 
+    personalization_reason TEXT NOT NULL, 
+    completion_status VARCHAR(64) NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_resource_items PRIMARY KEY (id), 
+    CONSTRAINT fk_resource_items_learning_pack_id_learning_packs FOREIGN KEY(learning_pack_id) REFERENCES learning_packs (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_resource_items_pack_position UNIQUE (learning_pack_id, position)
+);
+
+CREATE INDEX ix_resource_items_learning_pack_id ON resource_items (learning_pack_id);
+
+CREATE TABLE code_lab_submissions (
+    learning_session_id UUID NOT NULL, 
+    resource_item_id UUID, 
+    async_task_id UUID, 
+    status code_submission_status NOT NULL, 
+    language VARCHAR(64) NOT NULL, 
+    raw_code TEXT NOT NULL, 
+    passed BOOLEAN, 
+    failed_cases JSONB NOT NULL, 
+    error_mode_tags JSONB NOT NULL, 
+    source_refs JSONB NOT NULL, 
+    judge_output JSONB NOT NULL, 
+    judge_error TEXT NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_code_lab_submissions PRIMARY KEY (id), 
+    CONSTRAINT fk_code_lab_submissions_async_task_id_async_tasks FOREIGN KEY(async_task_id) REFERENCES async_tasks (id) ON DELETE SET NULL, 
+    CONSTRAINT fk_code_lab_submissions_learning_session_id_learning_sessions FOREIGN KEY(learning_session_id) REFERENCES learning_sessions (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_code_lab_submissions_resource_item_id_resource_items FOREIGN KEY(resource_item_id) REFERENCES resource_items (id) ON DELETE SET NULL
+);
+
+CREATE INDEX ix_code_lab_submissions_async_task_id ON code_lab_submissions (async_task_id);
+
+CREATE INDEX ix_code_lab_submissions_learning_session_id ON code_lab_submissions (learning_session_id);
+
+CREATE INDEX ix_code_lab_submissions_resource_item_id ON code_lab_submissions (resource_item_id);
+
+CREATE TABLE resource_feedback (
+    learning_session_id UUID NOT NULL, 
+    resource_item_id UUID NOT NULL, 
+    usefulness VARCHAR(64), 
+    perceived_difficulty VARCHAR(64), 
+    quality_issues JSONB NOT NULL, 
+    comment TEXT NOT NULL, 
+    id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_resource_feedback PRIMARY KEY (id), 
+    CONSTRAINT fk_resource_feedback_learning_session_id_learning_sessions FOREIGN KEY(learning_session_id) REFERENCES learning_sessions (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_resource_feedback_resource_item_id_resource_items FOREIGN KEY(resource_item_id) REFERENCES resource_items (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_resource_feedback_learning_session_id ON resource_feedback (learning_session_id);
+
+CREATE INDEX ix_resource_feedback_resource_item_id ON resource_feedback (resource_item_id);
+
+INSERT INTO alembic_version (version_num) VALUES ('20260517_0001') RETURNING alembic_version.version_num;
+
+-- Running upgrade 20260517_0001 -> 20260522_0002
+
+ALTER TABLE student_profiles ADD COLUMN style_hint_stats JSONB DEFAULT '{"ITERATIVE_NOT_EXPECTED": 0}'::jsonb NOT NULL;
+
+ALTER TABLE code_lab_submissions ADD COLUMN style_hints JSONB DEFAULT '[]'::jsonb NOT NULL;
+
+UPDATE student_profiles
+        SET style_hint_stats = jsonb_set(
+                style_hint_stats,
+                '{ITERATIVE_NOT_EXPECTED}',
+                COALESCE(error_mode_stats->'ITERATIVE_NOT_EXPECTED', '0'::jsonb),
+                true
+                               ),
+            error_mode_stats = error_mode_stats - 'ITERATIVE_NOT_EXPECTED'
+        WHERE error_mode_stats ? 'ITERATIVE_NOT_EXPECTED';
+
+ALTER TABLE student_profiles ALTER COLUMN style_hint_stats DROP DEFAULT;
+
+ALTER TABLE code_lab_submissions ALTER COLUMN style_hints DROP DEFAULT;
+
+UPDATE alembic_version SET version_num='20260522_0002' WHERE alembic_version.version_num = '20260517_0001';
+
+COMMIT;
+

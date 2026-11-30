@@ -1,0 +1,51 @@
+knowledge_node_id: "KB/tree_binary_tree/inorder_postorder"
+practice_items:
+  - id: quiz_01
+    type: practice_quiz
+    max_score: 30
+    questions:
+      - question_id: "q1"
+        prompt: "二叉树中序遍历的访问顺序是？"
+        options:
+          - value: "A"
+            label: "根-左-右"
+          - value: "B"
+            label: "左-根-右"
+          - value: "C"
+            label: "左-右-根"
+          - value: "D"
+            label: "根-右-左"
+        correct_answer: "B"
+      - question_id: "q2"
+        prompt: "二叉树后序遍历中，最后一个访问的节点是？"
+        options:
+          - value: "A"
+            label: "根节点"
+          - value: "B"
+            label: "最左叶子节点"
+          - value: "C"
+            label: "最右叶子节点"
+          - value: "D"
+            label: "不确定"
+        correct_answer: "A"
+  - id: lab_01
+    type: code_lab
+    max_score: 70
+    spec:
+      language: python
+      function_name: inorder_traversal
+    prompt: "实现二叉树中序和后序遍历函数。"
+    description: "给定一棵二叉树，分别返回中序遍历序列（左-根-右）和后序遍历序列（左-右-根）。"
+    language_options:
+      - python
+    starter_code: |
+      def inorder_traversal(root):
+          # TODO: 返回中序遍历结果
+          pass
+
+      def postorder_traversal(root):
+          # TODO: 返回后序遍历结果
+          pass
+    constraints:
+      - "使用递归或迭代实现。"
+      - "空树返回 []。"

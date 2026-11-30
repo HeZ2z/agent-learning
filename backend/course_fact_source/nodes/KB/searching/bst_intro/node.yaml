@@ -1,0 +1,12 @@
+node_id: "KB/searching/bst_intro"
+module: "searching"
+title: "二叉排序树入门"
+node_type: "remedial"
+knowledge_node_refs:
+  - "KB/searching/bst_intro"
+prerequisite_node_ids:
+  - "KB/tree_binary_tree/preorder_recursive"
+  - "KB/searching/sequential_binary_search"
+resource_template_refs:
+  - "static/code_case/bst_intro"
+practice_config_ref: "practice.yaml"

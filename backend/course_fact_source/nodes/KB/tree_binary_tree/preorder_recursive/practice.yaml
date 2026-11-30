@@ -1,0 +1,60 @@
+knowledge_node_id: "KB/tree_binary_tree/preorder_recursive"
+practice_items:
+  - id: quiz_01
+    type: practice_quiz
+    max_score: 30
+    questions:
+      - question_id: "q1"
+        prompt: "二叉树前序遍历的访问顺序是？"
+        options:
+          - value: "A"
+            label: "根-左-右"
+          - value: "B"
+            label: "左-根-右"
+          - value: "C"
+            label: "左-右-根"
+          - value: "D"
+            label: "根-右-左"
+        correct_answer: "A"
+      - question_id: "q2"
+        prompt: "前序遍历中，访问根节点后应先访问？"
+        options:
+          - value: "A"
+            label: "左子树"
+          - value: "B"
+            label: "右子树"
+          - value: "C"
+            label: "同时访问左右子树"
+          - value: "D"
+            label: "不访问子树"
+        correct_answer: "A"
+  - id: lab_01
+    type: code_lab
+    max_score: 70
+    spec:
+      language: python
+      function_name: preorder_traversal
+    prompt: "实现二叉树前序遍历函数。"
+    description: "给定一棵二叉树，返回前序遍历序列（根-左-右）。"
+    language_options:
+      - python
+    starter_code: |
+      def preorder_traversal(root):
+          # TODO: 返回前序遍历结果
+          pass
+    examples:
+      - name: standard_tree
+        input: "[1, 2, 3]"
+        expected: "[1, 2, 3]"
+        explanation: "标准二叉树：根节点值为1，左子节点值为2，右子节点值为3。"
+      - name: empty_tree
+        input: "[]"
+        expected: "[]"
+        explanation: "空树应返回空列表。"
+      - name: right_skewed_tree
+        input: "[1, null, 2, null, null, null, 3]"
+        expected: "[1, 2, 3]"
+        explanation: "右斜树：每个节点只有右子节点。"
+    constraints:
+      - "空树返回 []。"
+      - "节点值在 32 位整数范围内。"

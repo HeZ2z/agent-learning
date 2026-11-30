@@ -1,0 +1,11 @@
+node_id: "KB/sorting/quick_sort"
+module: "sorting"
+title: "快速排序"
+node_type: "remedial"
+knowledge_node_refs:
+  - "KB/sorting/quick_sort"
+prerequisite_node_ids:
+  - "KB/linear_list/sequential_list_ops"
+resource_template_refs:
+  - "static/code_case/quick_sort"
+practice_config_ref: "practice.yaml"

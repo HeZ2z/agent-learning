@@ -1,0 +1,12 @@
+node_id: "KB/sorting/heap_sort"
+module: "sorting"
+title: "堆排序"
+node_type: "remedial"
+knowledge_node_refs:
+  - "KB/sorting/heap_sort"
+prerequisite_node_ids:
+  - "KB/tree_binary_tree/preorder_recursive"
+  - "KB/sorting/quick_sort"
+resource_template_refs:
+  - "static/code_case/heap_sort"
+practice_config_ref: "practice.yaml"

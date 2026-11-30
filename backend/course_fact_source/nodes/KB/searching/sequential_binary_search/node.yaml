@@ -1,0 +1,11 @@
+node_id: "KB/searching/sequential_binary_search"
+module: "searching"
+title: "顺序查找/折半查找"
+node_type: "remedial"
+knowledge_node_refs:
+  - "KB/searching/sequential_binary_search"
+prerequisite_node_ids:
+  - "KB/linear_list/sequential_list_ops"
+resource_template_refs:
+  - "static/code_case/sequential_binary_search"
+practice_config_ref: "practice.yaml"

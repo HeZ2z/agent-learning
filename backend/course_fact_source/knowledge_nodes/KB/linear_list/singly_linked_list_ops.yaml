@@ -1,0 +1,19 @@
+knowledgeNodeId: KB/linear_list/singly_linked_list_ops
+title: 单链表基础操作
+sourceKind: knowledge_node
+segments:
+  - segmentId: KB/linear_list/singly_linked_list_ops#segment:definition
+    label: 定义
+    text: 单链表通过指针将离散的存储单元串联起来，每个结点包含数据域和指向下一个结点的指针域。单链表不支持随机存取，访问第 i 个元素需要从头结点开始遍历 i 次。
+  - segmentId: KB/linear_list/singly_linked_list_ops#segment:head-insert
+    label: 头插法
+    text: 头插法将新结点插入链表头部，每次插入只需修改新结点的 next 指针指向原头结点，然后更新头指针。时间复杂度 O(1)，但插入顺序与最终链表顺序相反。
+  - segmentId: KB/linear_list/singly_linked_list_ops#segment:tail-insert
+    label: 尾插法
+    text: 尾插法需要维护尾指针，将新结点插入链表尾部。每次插入的时间复杂度为 O(1)（有尾指针时），插入顺序与最终链表顺序相同。
+  - segmentId: KB/linear_list/singly_linked_list_ops#segment:pitfall
+    label: 常见误区
+    text: 插入结点时应先将新结点的 next 指向插入位置的后继结点，再修改前驱结点的 next 指向新结点。顺序颠倒会导致链表断裂丢失后继结点。
+  - segmentId: KB/linear_list/singly_linked_list_ops#segment:complexity
+    label: 复杂度分析
+    text: 单链表按值查找 O(n)，按位查找 O(n)，插入和删除（已知前驱结点时）O(1)。头插头删 O(1)，尾插（有尾指针）O(1)，尾删 O(n)。单链表适用于频繁插入删除的场景。

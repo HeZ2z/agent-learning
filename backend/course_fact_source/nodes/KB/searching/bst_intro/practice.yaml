@@ -1,0 +1,34 @@
+knowledge_node_id: "KB/searching/bst_intro"
+practice_items:
+  - id: quiz_01
+    type: practice_quiz
+    max_score: 40
+    questions:
+      - question_id: "q1"
+        prompt: "二叉排序树的中序遍历序列有什么特点？"
+        options:
+          - value: "A"
+            label: "递增有序"
+          - value: "B"
+            label: "递减有序"
+          - value: "C"
+            label: "无序"
+          - value: "D"
+            label: "先增后减"
+        correct_answer: "A"
+      - question_id: "q2"
+        prompt: "在二叉排序树中插入一个新节点，新节点一定是？"
+        options:
+          - value: "A"
+            label: "叶子节点"
+          - value: "B"
+            label: "根节点"
+          - value: "C"
+            label: "内部节点"
+          - value: "D"
+            label: "可能是叶子也可能是内部节点"
+        correct_answer: "A"
+  - id: code_01
+    type: code_case
+    max_score: 60
+    stub: ""

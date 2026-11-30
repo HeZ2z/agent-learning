@@ -1,0 +1,19 @@
+knowledgeNodeId: KB/sorting/heap_sort
+title: 堆排序
+sourceKind: knowledge_node
+segments:
+  - segmentId: KB/sorting/heap_sort#segment:definition
+    label: 堆的定义
+    text: 堆是一种完全二叉树，分为大根堆和小根堆。大根堆中每个结点的值都大于或等于其左右孩子结点的值，堆顶元素为最大值。堆通常用数组存储，下标从 1 开始，结点 i 的左孩子为 2i，右孩子为 2i+1，父结点为 i/2。
+  - segmentId: KB/sorting/heap_sort#segment:build-heap
+    label: 建堆过程
+    text: 建堆从最后一个非叶结点（n/2）开始向前调整。对每个结点调用堆调整算法：比较当前结点与左右孩子，若孩子更大则交换并继续向下调整。建堆时间复杂度为 O(n)，虽然直观感觉是 O(n log n)。
+  - segmentId: KB/sorting/heap_sort#segment:sort-algorithm
+    label: 排序过程
+    text: 堆排序在建堆后反复执行：将堆顶元素（最大值）与当前无序区最后一个元素交换，无序区大小减 1，然后对新的堆顶进行堆调整。共执行 n-1 次，每次调整 O(log n)，排序阶段 O(n log n)。
+  - segmentId: KB/sorting/heap_sort#segment:complexity
+    label: 复杂度分析
+    text: 堆排序总时间复杂度为 O(n log n)，空间复杂度 O(1)，是不稳定排序。堆排序在最坏、最好和平均情况下时间复杂度均为 O(n log n)，是性能稳定的比较排序算法。
+  - segmentId: KB/sorting/heap_sort#segment:pitfall
+    label: 常见误区
+    text: 堆排序的辅助空间为 O(1)（仅用常数个变量），不要误认为是 O(n)。选择大根堆还是小根堆取决于排序方向：升序用大根堆，降序用小根堆。堆排序不稳定，相同元素在排序后可能改变相对顺序。

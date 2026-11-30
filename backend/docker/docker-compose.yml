@@ -1,0 +1,74 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: agent-learning-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: agent-learning-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agent_learning
+      POSTGRES_USER: agent_learning
+      POSTGRES_PASSWORD: agent_learning
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./postgres:/var/lib/postgresql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U agent_learning -d agent_learning" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  agent-runtime:
+    build:
+      # 指向超项目内的 agent-runtime 子模块；单独 clone backend 时该路径不存在，
+      # 但只在构建/启动本服务时才解析，up postgres redis 不受影响。
+      context: ../../agent-runtime
+    image: agent-learning-agent-runtime:local
+    # 该镜像只在本地由 build context 产出，避免 compose 先尝试从 registry 拉取。
+    pull_policy: build
+    container_name: agent-learning-agent-runtime
+    restart: unless-stopped
+    environment:
+      # 本地开发默认值与 backend/.env.example 保持一致；生产环境必须通过
+      # 环境变量覆盖，不要使用默认 token。
+      AGENT_RUNTIME_TOKEN: ${AGENT_RUNTIME_TOKEN:-dev-agent-runtime-token}
+      # faux：默认，离线且不读取 LLM key；openai-compatible：走真实 provider。
+      RUNTIME_PROVIDER: ${RUNTIME_PROVIDER:-faux}
+      # 以下三项仅在 RUNTIME_PROVIDER=openai-compatible 时生效。
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      MAX_CONCURRENT_RUNS: ${MAX_CONCURRENT_RUNS:-20}
+      RUN_RETENTION_MS: ${RUN_RETENTION_MS:-900000}
+      RUN_RETENTION_MAX: ${RUN_RETENTION_MAX:-200}
+      SHUTDOWN_GRACE_MS: ${SHUTDOWN_GRACE_MS:-10000}
+    ports:
+      # 仅绑定本机回环，便于 curl /healthz；不要将该端口暴露到公网。
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  piston-api:
+    image: ghcr.io/engineer-man/piston
+    container_name: piston_api
+    restart: always
+    privileged: true
+    ports:
+      - "127.0.0.1:2000:2000"
+    volumes:
+      - ./data/piston/packages:/piston/packages

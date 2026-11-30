@@ -1,0 +1,16 @@
+knowledgeNodeId: KB/searching/sequential_binary_search
+title: 顺序查找与折半查找
+sourceKind: knowledge_node
+segments:
+  - segmentId: KB/searching/sequential_binary_search#segment:sequential
+    label: 顺序查找
+    text: 顺序查找从表的一端开始逐个比较，直到找到目标或遍历结束。对表结构无要求，适用于顺序表和链表。查找成功时平均比较次数为 (n+1)/2，查找失败时需要比较 n 次。时间复杂度 O(n)。
+  - segmentId: KB/searching/sequential_binary_search#segment:binary
+    label: 折半查找
+    text: 折半查找要求查找表为有序顺序表。每次将查找区间折半，比较中间元素与目标值，决定在左半区间或右半区间继续查找。每次比较将查找范围缩小一半，时间复杂度 O(log n)。
+  - segmentId: KB/searching/sequential_binary_search#segment:boundary
+    label: 边界条件
+    text: 折半查找的循环条件是 low <= high。mid 的计算应使用 low + (high - low) // 2 避免整数溢出。查找失败时 low > high，此时 low 指向目标应插入的位置。
+  - segmentId: KB/searching/sequential_binary_search#segment:pitfall
+    label: 常见误区
+    text: 折半查找仅适用于有序顺序表，不能用于链表（链表不支持随机存取）。折半查找判定树是一棵平衡二叉树，树的高度为 ceil(log₂(n+1))。折半查找的平均查找长度约为 log₂(n+1) - 1。

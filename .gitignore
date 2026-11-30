@@ -9,10 +9,6 @@
 .omx/
 .slim/
 
-# Submodules (nested repos manage their own .gitignore)
-backend/.git
-frontend/.git
-
 # Secrets & env
 .env
 .env.*

@@ -1,0 +1,34 @@
+knowledge_node_id: "KB/stack_queue/stack_bracket_match"
+practice_items:
+  - id: quiz_01
+    type: practice_quiz
+    max_score: 40
+    questions:
+      - question_id: "q1"
+        prompt: "判断括号序列 \"{[()]}\" 是否合法时，栈中最多同时保存几个括号？"
+        options:
+          - value: "A"
+            label: "2"
+          - value: "B"
+            label: "3"
+          - value: "C"
+            label: "4"
+          - value: "D"
+            label: "1"
+        correct_answer: "B"
+      - question_id: "q2"
+        prompt: "括号匹配算法中，遇到右括号时栈为空，说明什么？"
+        options:
+          - value: "A"
+            label: "括号序列不合法（右括号多余）"
+          - value: "B"
+            label: "括号序列合法"
+          - value: "C"
+            label: "括号序列不合法（左括号多余）"
+          - value: "D"
+            label: "栈容量不足"
+        correct_answer: "A"
+  - id: code_01
+    type: code_case
+    max_score: 60
+    stub: ""

@@ -1,0 +1,19 @@
+knowledgeNodeId: KB/searching/bst_intro
+title: 二叉排序树入门
+sourceKind: knowledge_node
+segments:
+  - segmentId: KB/searching/bst_intro#segment:definition
+    label: 定义
+    text: 二叉排序树（BST）是一棵空树或满足以下性质的二叉树：左子树所有结点值小于根结点值，右子树所有结点值大于根结点值，左右子树也是二叉排序树。BST 的中序遍历得到递增有序序列。
+  - segmentId: KB/searching/bst_intro#segment:search
+    label: 查找操作
+    text: BST 的查找从根结点开始，若目标值等于当前结点值则查找成功，小于则进入左子树继续查找，大于则进入右子树。查找时间复杂度与树高相关，最好 O(log n)，最坏（单链）O(n)。
+  - segmentId: KB/searching/bst_intro#segment:insert
+    label: 插入操作
+    text: BST 的插入类似查找：从根结点出发，比较目标值与当前结点值，小于则进入左子树，大于则进入右子树，直到找到空位置插入新结点。插入的结点一定是叶子结点。时间复杂度与查找相同。
+  - segmentId: KB/searching/bst_intro#segment:delete
+    label: 删除操作
+    text: BST 的删除分三种情况：被删结点为叶子结点时直接删除；被删结点只有一棵子树时用子树顶替；被删结点有两棵子树时，用其直接前驱（左子树最右下结点）或直接后继（右子树最左下结点）替换后删除替换结点。
+  - segmentId: KB/searching/bst_intro#segment:pitfall
+    label: 常见误区
+    text: 相同的元素集合按照不同的插入顺序会得到不同形态的 BST。按有序序列插入会退化为单链表，此时查找效率最低。新插入的结点一定是叶子结点，而删除的结点不一定是叶子结点。

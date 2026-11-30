@@ -1,0 +1,12 @@
+node_id: "KB/stack_queue/queue_level_order"
+module: "stack_queue"
+title: "队列与层次遍历"
+node_type: "remedial"
+knowledge_node_refs:
+  - "KB/stack_queue/queue_level_order"
+prerequisite_node_ids:
+  - "KB/linear_list/sequential_list_ops"
+  - "KB/stack_queue/stack_bracket_match"
+resource_template_refs:
+  - "static/code_case/queue_level_order"
+practice_config_ref: "practice.yaml"

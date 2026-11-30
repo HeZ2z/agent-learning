@@ -1,0 +1,14 @@
+node_id: "KB/tree_binary_tree/threaded_binary_tree"
+module: "tree_binary_tree"
+title: "线索二叉树"
+node_type: "reinforcement"
+knowledge_node_refs:
+  - "KB/tree_binary_tree/threaded_binary_tree"
+prerequisite_node_ids:
+  - "KB/tree_binary_tree/inorder_postorder"
+resource_template_refs:
+  - "static/personalized_note/threaded_binary_tree"
+  - "static/knowledge_card/threaded_binary_tree"
+  - "static/practice_quiz/threaded_binary_tree"
+  - "static/code_lab/threaded_binary_tree"
+practice_config_ref: "practice.yaml"

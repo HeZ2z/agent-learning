@@ -1,0 +1,14 @@
+node_id: "KB/tree_binary_tree/inorder_postorder"
+module: "tree_binary_tree"
+title: "中序/后序遍历"
+node_type: "remedial"
+knowledge_node_refs:
+  - "KB/tree_binary_tree/inorder_postorder"
+prerequisite_node_ids:
+  - "KB/tree_binary_tree/preorder_recursive"
+resource_template_refs:
+  - "static/personalized_note/inorder_postorder"
+  - "static/knowledge_card/inorder_postorder"
+  - "static/practice_quiz/inorder_postorder"
+  - "static/code_lab/inorder_postorder"
+practice_config_ref: "practice.yaml"

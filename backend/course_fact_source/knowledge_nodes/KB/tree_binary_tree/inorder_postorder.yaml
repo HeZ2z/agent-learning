@@ -1,0 +1,16 @@
+knowledgeNodeId: KB/tree_binary_tree/inorder_postorder
+title: 中序与后序遍历
+sourceKind: knowledge_node
+segments:
+  - segmentId: KB/tree_binary_tree/inorder_postorder#segment:inorder-definition
+    label: 中序遍历定义
+    text: 中序遍历按照左子树、根结点、右子树的顺序访问二叉树。对二叉排序树进行中序遍历可以得到有序序列。递归实现：先递归遍历左子树，再访问根结点，最后递归遍历右子树。
+  - segmentId: KB/tree_binary_tree/inorder_postorder#segment:postorder-definition
+    label: 后序遍历定义
+    text: 后序遍历按照左子树、右子树、根结点的顺序访问二叉树。后序遍历适用于需要先处理子结点再处理父结点的场景，如计算树的高度、释放结点内存。递归实现：先递归遍历左子树，再递归遍历右子树，最后访问根结点。
+  - segmentId: KB/tree_binary_tree/inorder_postorder#segment:comparison
+    label: 三种遍历对照
+    text: 三种遍历的递归框架结构相同，区别仅在于访问根结点的时机：前序（根→左→右）、中序（左→根→右）、后序（左→右→根）。给定前序和中序序列，或给定后序和中序序列，都可以唯一确定一棵二叉树。
+  - segmentId: KB/tree_binary_tree/inorder_postorder#segment:pitfall
+    label: 常见误区
+    text: 仅在给定前序和后序序列时无法唯一确定二叉树。层序遍历不能通过递归框架实现，需要借助队列。

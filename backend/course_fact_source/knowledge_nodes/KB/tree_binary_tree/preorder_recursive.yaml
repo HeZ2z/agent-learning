@@ -1,0 +1,16 @@
+knowledgeNodeId: KB/tree_binary_tree/preorder_recursive
+title: 前序遍历递归实现
+sourceKind: knowledge_node
+segments:
+  - segmentId: KB/tree_binary_tree/preorder_recursive#segment:definition
+    label: 定义
+    text: 前序遍历按照根结点、左子树、右子树的顺序访问二叉树中的每个结点。递归实现最为简洁：先访问根结点，再递归遍历左子树，最后递归遍历右子树。
+  - segmentId: KB/tree_binary_tree/preorder_recursive#segment:steps
+    label: 递归步骤
+    text: 前序遍历的递归实现分为三步：第一步，若当前结点为空则返回；第二步，访问当前结点（如打印或存储）；第三步，递归调用自身遍历左子树；第四步，递归调用自身遍历右子树。
+  - segmentId: KB/tree_binary_tree/preorder_recursive#segment:pitfall
+    label: 常见误区
+    text: 递归实现时应先处理空结点基例。忘记基例会导致空指针访问或无限递归。前序、中序、后序的区别仅在于访问根结点的顺序，递归框架完全相同。
+  - segmentId: KB/tree_binary_tree/preorder_recursive#segment:complexity
+    label: 复杂度
+    text: 每个结点被访问一次，时间复杂度 O(n)。递归调用栈的深度等于树的高度，最坏情况下（单链树）为 O(n)，最好情况下（完全二叉树）为 O(log n)。

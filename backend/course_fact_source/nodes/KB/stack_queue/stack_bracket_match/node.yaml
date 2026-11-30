@@ -1,0 +1,11 @@
+node_id: "KB/stack_queue/stack_bracket_match"
+module: "stack_queue"
+title: "栈与括号匹配"
+node_type: "remedial"
+knowledge_node_refs:
+  - "KB/stack_queue/stack_bracket_match"
+prerequisite_node_ids:
+  - "KB/linear_list/sequential_list_ops"
+resource_template_refs:
+  - "static/code_case/stack_bracket_match"
+practice_config_ref: "practice.yaml"
