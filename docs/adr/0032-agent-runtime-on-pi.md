@@ -1,6 +1,6 @@
 # Adopt pi as the Agent Runtime
 
-> **Note (2026-11-30):** `agent-learning-backend`, `agent-learning-frontend`, and `agent-learning-agent-runtime` have been merged into the single monorepo `HeZ2z/agent-learning`. Repository links and issue numbers below are historical records and no longer resolve; the runtime now lives in `agent-runtime/`.
+> **Note (2026-11-30):** `agent-learning-backend`, `agent-learning-frontend`, and `agent-learning-agent-runtime` have been merged into the single monorepo `HeZ2z/agent-learning`. Links to the retired repositories have been removed and their issue numbers kept as plain-text historical references; the runtime now lives in `agent-runtime/`.
 
 **Status: accepted** — This ADR supersedes the "no microservices, no new dependencies" runtime decision in `docs/plan/agent-runtime-orchestration-and-tool-pool-refactor-plan.md`; the module-split history in that plan is retained.
 
@@ -17,7 +17,7 @@ pi is an MIT-licensed TypeScript agent harness. `@earendil-works/pi-agent-core` 
 
 ## Decision
 
-Adopt pi as the implementation of the **Agent runtime** (`Agent 运行时`): a separately deployed Node/TS sidecar service, with code in the new repository [`HeZ2z/agent-learning-agent-runtime`](https://github.com/HeZ2z/agent-learning-agent-runtime).
+Adopt pi as the implementation of the **Agent runtime** (`Agent 运行时`): a separately deployed Node/TS sidecar service, with code in the new repository `agent-learning-agent-runtime`.
 
 - Pin `@earendil-works/pi-agent-core@1.3.0` and `@earendil-works/pi-ai@1.3.0` exactly; do not use `^` or `~` ranges.
 - Run the runtime as an internal HTTP service that is not publicly exposed; add it as the `agent-runtime` service via Docker Compose for local and demo environments.
@@ -147,37 +147,37 @@ This ADR is delivered by [issue #10](https://github.com/HeZ2z/agent-learning/iss
 
 ### Phase 0 — Backend hardening (prerequisite for the pi migration)
 
-- [backend #7](https://github.com/HeZ2z/agent-learning-backend/issues/7): All run/task state writes go through orchestration; complete the `AgentTaskStatus` state machine.
-- [backend #8](https://github.com/HeZ2z/agent-learning-backend/issues/8): Add the `agent_run_events` event table; change SSE to replay + tail.
-- [backend #9](https://github.com/HeZ2z/agent-learning-backend/issues/9): Internal tool API, run token, and run-scoped capability enforcement.
-- [backend #10](https://github.com/HeZ2z/agent-learning-backend/issues/10): Remove dead worker paths and clean up dispatch/dependency accounting.
-- [backend #11](https://github.com/HeZ2z/agent-learning-backend/issues/11): Complete backend CI with PostgreSQL + Redis.
+- backend #7: All run/task state writes go through orchestration; complete the `AgentTaskStatus` state machine.
+- backend #8: Add the `agent_run_events` event table; change SSE to replay + tail.
+- backend #9: Internal tool API, run token, and run-scoped capability enforcement.
+- backend #10: Remove dead worker paths and clean up dispatch/dependency accounting.
+- backend #11: Complete backend CI with PostgreSQL + Redis.
 
 **Exit criteria**: state writes have a single entry point; events can be replayed by `seq`; the internal tool API's 401/403 behavior and idempotent event reporting are tested; the full `uv run pytest` passes; the backend still does not depend on pi.
 
 ### Phase 1 — pi sidecar and the first vertical slice
 
-- [runtime #1](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/1): Bootstrap the Node/TS service, exact dependencies, `/v1/runs`, SSE, cancel, healthcheck, and CI.
-- [runtime #2](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/2): Canonical event contract, pi event mapping, reconnect after disconnection, and golden tests.
-- [runtime #3](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/3): Backend tool bridge, abort propagation, timeouts, and error mapping.
-- [runtime #4](https://github.com/HeZ2z/agent-learning-agent-runtime/issues/4): First action handler for `generate_concept_explanation`.
+- runtime #1: Bootstrap the Node/TS service, exact dependencies, `/v1/runs`, SSE, cancel, healthcheck, and CI.
+- runtime #2: Canonical event contract, pi event mapping, reconnect after disconnection, and golden tests.
+- runtime #3: Backend tool bridge, abort propagation, timeouts, and error mapping.
+- runtime #4: First action handler for `generate_concept_explanation`.
 - [root #11](https://github.com/HeZ2z/agent-learning/issues/11): Register the runtime as the third submodule of the root repository.
-- [backend #12](https://github.com/HeZ2z/agent-learning-backend/issues/12): pi dispatch client, feature flag, and timeout/cancellation/5xx tests.
+- backend #12: pi dispatch client, feature flag, and timeout/cancellation/5xx tests.
 
 **Exit criteria**: with `agent_runtime_backend=pi`, `generate_concept_explanation` completes end to end under a mock or faux provider; frontend SSE event names are unchanged; cancellation, timeouts, and 5xx are all tested; the default configuration still uses Python.
 
 ### Phase 2 — Business migration (action-by-action adoption)
 
-- [backend #13](https://github.com/HeZ2z/agent-learning-backend/issues/13): Migrate the concept explanation workflow to pi.
-- [backend #14](https://github.com/HeZ2z/agent-learning-backend/issues/14): Migrate node conversation turn streaming to pi.
-- [backend #15](https://github.com/HeZ2z/agent-learning-backend/issues/15): Migrate the LLM calls for material study and profile analysis to pi.
-- [backend #16](https://github.com/HeZ2z/agent-learning-backend/issues/16): Migrate Critic / Council / revision agents to pi.
+- backend #13: Migrate the concept explanation workflow to pi.
+- backend #14: Migrate node conversation turn streaming to pi.
+- backend #15: Migrate the LLM calls for material study and profile analysis to pi.
+- backend #16: Migrate Critic / Council / revision agents to pi.
 
 **Exit criteria**: every action has parity tests and an independent rollback switch; frontend contracts, governance conclusions, and learning-fact write semantics do not regress; any action can be switched back to Python independently.
 
 ### Phase 3 — Wrap-up
 
-- [backend #17](https://github.com/HeZ2z/agent-learning-backend/issues/17): Switch the default to pi and retire the old Python workers.
+- backend #17: Switch the default to pi and retire the old Python workers.
 
 **Exit criteria**: `agent_runtime_backend=pi` is the default; old Python workers and duplicate dispatch paths are removed; the runbook records rollback by redeploying the previous backend image; the agreed bake period completes before configuration switches are removed.
 
