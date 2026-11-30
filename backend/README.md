@@ -221,7 +221,7 @@ pi 模式前置条件：sidecar 已启动（Node ≥ 22.19）且 `GET /healthz` 
 
 ## 本地 pi 路径 runbook
 
-`docker/docker-compose.yml` 的 `agent-runtime` 服务从超项目内的 `agent-runtime/` 子模块构建（`build.context: ../../agent-runtime`），只映射 `127.0.0.1:8080`，**不要将该端口暴露到公网**。默认 `RUNTIME_PROVIDER=faux`：离线、不读 LLM key、不访问网络，适合验证启动、健康检查与派发链路；faux 没有预置 `generate_concept_explanation` 的脚本化响应，要产出真实讲解卡需把 `RUNTIME_PROVIDER` 切到 `openai-compatible`，并提供 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`。
+`docker/docker-compose.yml` 的 `agent-runtime` 服务从仓库根目录下的 `agent-runtime/` 目录构建（`build.context: ../../agent-runtime`），只映射 `127.0.0.1:8080`，**不要将该端口暴露到公网**。默认 `RUNTIME_PROVIDER=faux`：离线、不读 LLM key、不访问网络，适合验证启动、健康检查与派发链路；faux 没有预置 `generate_concept_explanation` 的脚本化响应，要产出真实讲解卡需把 `RUNTIME_PROVIDER` 切到 `openai-compatible`，并提供 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`。
 
 ### 启动
 

@@ -9,7 +9,7 @@
 ## 仓库结构
 
 - `backend/` 包含 FastAPI 服务、数据库模型、迁移和测试。
-- `frontend/` 包含规划中的 React + Vite + TypeScript 前端。
+- `frontend/` 包含 React + Vite + TypeScript 前端应用。
 - `agent-runtime/` 包含基于 pi 的 Node/TS Agent 运行时 sidecar（Node ≥ 22.19）。
 - `docs/` 包含设计与架构说明。
 - `CONTEXT.md` 是领域词汇和产品边界的事实来源。
@@ -26,5 +26,5 @@
 ## 验证
 
 - 修改后端时，运行 `backend/AGENTS.md` 中列出的后端检查。
-- 修改前端时，在工具链存在后运行 `frontend/AGENTS.md` 中列出的前端检查。
+- 修改前端时，运行 `frontend/AGENTS.md` 中列出的前端检查。
 - 如果某项检查无法运行，说明原因和剩余风险。

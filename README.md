@@ -1,52 +1,57 @@
 # agent-learning
 
-这是一个面向 408 数据结构备考的学习闭环仓库。根目录作为超项目入口，统一承载项目上下文、子模块引用和整体说明。
+面向 408 数据结构备考的个性化学习闭环仓库。当前已整合为单一仓库（Monorepo），统一包含后端服务、前端应用、Agent 运行时 sidecar 与设计文档。
 
 ## 目录结构
 
-- `backend/`：后端服务子模块，包含 FastAPI、SQLAlchemy、Alembic、PostgreSQL 和 pytest 相关代码。
-- `frontend/`：前端子模块，预留给 React + Vite + TypeScript 应用。
-- `agent-runtime/`：基于 pi 的 Node/TS Agent 运行时 sidecar，要求 Node ≥ 22.19、pnpm 10.30.3。
-- `docs/`：设计与架构说明。
+- `backend/`：后端服务（FastAPI + SQLAlchemy + Alembic + PostgreSQL + Celery/Redis + pytest），使用 `uv` 管理。
+- `frontend/`：前端应用（React 19 + Vite + TypeScript + Tailwind CSS + Vitest），使用 `pnpm` 管理。
+- `agent-runtime/`：基于 pi 的 Node/TS Agent 运行时 sidecar（要求 Node ≥ 22.19、pnpm 10.30.3）。
+- `docs/`：架构决策记录（`docs/adr/`）、设计文档（`docs/design/`）与规划文档（`docs/plan/`）。
 - `CONTEXT.md`：项目领域词汇、产品边界和关键术语定义。
-- `docs/plan/`：规划和说明文档。
-
-## 子模块
-
-本仓库使用 Git submodule 管理后端、前端和 Agent 运行时三个仓库，子模块地址记录在 `.gitmodules`。
-
-初始化或更新子模块：
-
-```bash
-git submodule update --init --recursive
-```
-
-查看子模块状态：
-
-```bash
-git submodule status --recursive
-```
+- `prd-v0.1-cn.md`：v0.1 产品需求文档。
+- `AGENTS.md`：仓库级开发规范与协作约束（各子目录亦配有本地 `AGENTS.md`）。
 
 ## 开发入口
 
-进入对应子目录后，优先阅读本地 `AGENTS.md` 和 `README.md`。
+进入对应目录后，建议优先阅读该目录下的 `AGENTS.md` 和 `README.md`。
 
-### 后端
+### 后端（`backend/`）
 
 ```bash
 cd backend
 uv sync
+cp .env.example .env  # 按需配置环境变量
+docker compose -f docker/docker-compose.yml up -d postgres redis agent-runtime
+uv run alembic upgrade head
 uv run pytest
 uv run uvicorn app.main:app --reload
 ```
 
-### 前端
+更多环境变量、SSE 事件流、Internal Agent API 与 `pi`/`python` 运行时切换说明见 `backend/README.md`。
 
-当前前端仓库只有骨架和规划说明，后续实现完成后再补充具体启动命令和验证命令。
+### 前端（`frontend/`）
 
-### Agent 运行时
+```bash
+cd frontend
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-基于 pi 的 Node/TS sidecar，要求 Node ≥ 22.19、pnpm 10.30.3。初始化子模块后：
+常用检查与构建命令：
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+页面路由与状态流转说明见 `frontend/README.md`。
+
+### Agent 运行时（`agent-runtime/`）
+
+要求 Node ≥ 22.19、pnpm 10.30.3：
 
 ```bash
 cd agent-runtime
@@ -57,10 +62,10 @@ pnpm test
 pnpm build
 ```
 
-本地启动：`AGENT_RUNTIME_TOKEN=dev-token pnpm dev`，健康检查：`curl http://127.0.0.1:8080/healthz`。容器化与环境变量说明以 `agent-runtime/README.md` 为准（Dockerfile、`AGENT_RUNTIME_TOKEN` 等）；根仓库暂不提供 runtime 的 compose 编排。
+本地单独启动：`AGENT_RUNTIME_TOKEN=dev-token pnpm dev`，健康检查：`curl http://127.0.0.1:8080/healthz`。也可通过 `backend/docker/docker-compose.yml` 与后端依赖服务一并编排启动；容器化与环境变量说明见 `agent-runtime/README.md`。
 
 ## 约定
 
 - 产品语言以 `CONTEXT.md` 为准，默认使用“备考学习闭环”“学生画像”“学习路径”“学习包”等术语。
 - 修改子目录内容前，先阅读该目录下的 `AGENTS.md`。
-- 涉及子模块提交后，记得同步父仓库对子模块指针的引用。
+- 保持 `backend/`、`frontend/` 与 `agent-runtime/` 之间的 API 契约清晰明确，变更接口时同步更新对应文档与测试。

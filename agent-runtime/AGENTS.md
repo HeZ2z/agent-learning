@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本文件约束 `agent-learning-agent-runtime` 仓库内的开发行为。更上层的产品上下文与领域词汇见 agent-learning 主仓库的 `CONTEXT.md`；本服务只承接 Agent Runtime sidecar 职责，不重述产品。
+本文件约束 `agent-runtime/` 目录内的开发行为。更上层的产品上下文与领域词汇见根目录的 `CONTEXT.md`；本服务只承接 Agent Runtime sidecar 职责，不重述产品。
 
 ## 服务边界
 
