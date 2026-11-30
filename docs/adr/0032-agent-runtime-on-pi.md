@@ -1,5 +1,7 @@
 # Adopt pi as the Agent Runtime
 
+> **Note (2026-11-30):** `agent-learning-backend`, `agent-learning-frontend`, and `agent-learning-agent-runtime` have been merged into the single monorepo `HeZ2z/agent-learning`. Repository links and issue numbers below are historical records and no longer resolve; the runtime now lives in `agent-runtime/`.
+
 **Status: accepted** — This ADR supersedes the "no microservices, no new dependencies" runtime decision in `docs/plan/agent-runtime-orchestration-and-tool-pool-refactor-plan.md`; the module-split history in that plan is retained.
 
 ## Context

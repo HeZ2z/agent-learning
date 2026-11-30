@@ -1100,7 +1100,7 @@ export const llmFallbackLabels: Record<string, string> = {
 每个 Phase 完成后运行：
 
 ```bash
-cd agent-learning-frontend
+cd frontend
 pnpm lint
 pnpm typecheck
 pnpm test

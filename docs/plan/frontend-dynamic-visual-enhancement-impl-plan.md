@@ -541,7 +541,7 @@ export function useRipple() {
 ### 自动化测试
 
 ```bash
-cd agent-learning-frontend
+cd frontend
 pnpm typecheck
 pnpm test
 pnpm build

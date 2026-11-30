@@ -1,8 +1,8 @@
-# agent-learning-agent-runtime
+# Agent Runtime
 
 基于 [pi](https://github.com/earendil-works/pi)（`@earendil-works/pi-agent-core` + `@earendil-works/pi-ai`）的 Agent Runtime sidecar，为 agent-learning 的 FastAPI 后端提供 agent loop、工具调度、provider 接入、取消与事件流。
 
-本仓库已实现 **bootstrap（issue #1）**、**canonical 事件契约 / pi 事件映射（issue #2）**、**后端工具桥客户端（issue #3）**、首个真实 action **`generate_concept_explanation`（issue #4）**、**有界 run registry 生命周期（issue #6：并发背压、retention、优雅停机）** 与 **内部 provider 补全端点（issue #13：非 agent LLM 调用）**。bootstrap action 继续使用 pi 的 `fauxProvider()` 执行，不访问外部网络、不需要 LLM key；`generate_concept_explanation` 默认也运行在 faux provider 上（测试与本地演示），生产通过 `RUNTIME_PROVIDER=openai-compatible` 接入真实模型。6 个后端工具的 TypeBox schema、pi 适配层与确定性工具调用已接入 action 层。
+本服务已实现 **bootstrap（issue #1）**、**canonical 事件契约 / pi 事件映射（issue #2）**、**后端工具桥客户端（issue #3）**、首个真实 action **`generate_concept_explanation`（issue #4）**、**有界 run registry 生命周期（issue #6：并发背压、retention、优雅停机）** 与 **内部 provider 补全端点（issue #13：非 agent LLM 调用）**。bootstrap action 继续使用 pi 的 `fauxProvider()` 执行，不访问外部网络、不需要 LLM key；`generate_concept_explanation` 默认也运行在 faux provider 上（测试与本地演示），生产通过 `RUNTIME_PROVIDER=openai-compatible` 接入真实模型。6 个后端工具的 TypeBox schema、pi 适配层与确定性工具调用已接入 action 层。
 
 ## 架构与边界
 
@@ -648,7 +648,7 @@ docker run --rm -p 8080:8080 \
 
 ## 后续
 
-- 后端派发：`HeZ2z/agent-learning-backend#12`（pi runtime dispatch client / feature flag）。
-- 迁移 parity：`HeZ2z/agent-learning-backend#13`（concept explanation workflow 迁移到 pi，并跑 golden parity）。
-- 后端非 agent 调用迁移：`HeZ2z/agent-learning-backend#14` / `#15` / `#16` 将使用上述 provider 补全端点替代直接 `OpenAI(...)` 调用（节点对话、资料研读、画像分析/治理）。
+- 后端派发：pi runtime dispatch client 与 feature flag（原 `agent-learning-backend#12`）。
+- 迁移 parity：concept explanation workflow 迁移到 pi，并跑 golden parity（原 `agent-learning-backend#13`）。
+- 后端非 agent 调用迁移：节点对话、资料研读、画像分析/治理等直接 `OpenAI(...)` 调用改用上述 provider 补全端点（原 `agent-learning-backend#14` / `#15` / `#16`）。
 - 其余后续：真实 provider 联调、其它 action 迁移、多副本共享 registry / 持久化事件日志（另行 issue）与可观测性按实际 issue 推进。
