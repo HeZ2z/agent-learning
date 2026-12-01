@@ -8,3 +8,30 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+
+  # 后端（uv / pyproject + uv.lock）
+  - package-ecosystem: "uv"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  # 前端（pnpm / frontend）
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  # Agent 运行时（pnpm / agent-runtime）
+  - package-ecosystem: "npm"
+    directory: "/agent-runtime"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"

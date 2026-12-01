@@ -389,7 +389,7 @@ uv run alembic upgrade head --sql
 
 ### CI
 
-PR 和 push 到 `main` 会自动运行 `Backend CI`（[`.github/workflows/backend-ci.yml`](.github/workflows/backend-ci.yml)）。workflow 启动 `pgvector/pgvector:pg18` 与 `redis:7-alpine` service 容器，依次执行 `uv sync --frozen` → `uv run alembic upgrade head` → `uv run pytest -q`，并用 `astral-sh/setup-uv` 的 `enable-cache` 缓存 uv 依赖。CI 不注入任何真实密钥，`LLM_API_KEY` / `EMBEDDING_API_KEY` 显式为空，LLM 相关路径走内置 fallback。
+PR 和 push 到 `main` 会自动运行 `Backend CI`（[`.github/workflows/backend-ci.yml`](../.github/workflows/backend-ci.yml)）。workflow 启动 `pgvector/pgvector:pg18` 与 `redis:7-alpine` service 容器，依次执行 `uv sync --frozen` → `uv run alembic upgrade head` → `uv run pytest -q`，并用 `astral-sh/setup-uv` 的 `enable-cache` 缓存 uv 依赖。CI 不注入任何真实密钥，`LLM_API_KEY` / `EMBEDDING_API_KEY` 显式为空，LLM 相关路径走内置 fallback。
 
 本地等价复现（需先 `docker compose -f docker/docker-compose.yml up -d postgres redis`）：
 

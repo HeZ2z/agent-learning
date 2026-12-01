@@ -64,6 +64,16 @@ pnpm build
 
 本地单独启动：`AGENT_RUNTIME_TOKEN=dev-token pnpm dev`，健康检查：`curl http://127.0.0.1:8080/healthz`。也可通过 `backend/docker/docker-compose.yml` 与后端依赖服务一并编排启动；容器化与环境变量说明见 `agent-runtime/README.md`。
 
+## CI
+
+PR 与 push 到 `main` 会触发三条流水线（定义在 `.github/workflows/`），`main` 分支要求这些检查通过后才能合并：
+
+- `Backend CI`：`pgvector/pgvector:pg18` + `redis:7-alpine` service 容器，`uv sync --frozen` → `alembic upgrade head` → `pytest`。
+- `Frontend CI`：`pnpm lint` / `typecheck` / `test` / `build`。
+- `Agent Runtime CI`：`pnpm lint` / `typecheck` / `test` / `build`。
+
+依赖更新由 `.github/dependabot.yml` 覆盖：GitHub Actions、后端 `uv`、前端与 runtime 的 `pnpm`。
+
 ## 约定
 
 - 产品语言以 `CONTEXT.md` 为准，默认使用“备考学习闭环”“学生画像”“学习路径”“学习包”等术语。
