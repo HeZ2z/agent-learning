@@ -648,7 +648,7 @@ docker run --rm -p 8080:8080 \
 
 ## 后续
 
-- 后端派发：pi runtime dispatch client 与 feature flag（原 `agent-learning-backend#12`）。
-- 迁移 parity：concept explanation workflow 迁移到 pi，并跑 golden parity（原 `agent-learning-backend#13`）。
-- 后端非 agent 调用迁移：节点对话、资料研读、画像分析/治理等直接 `OpenAI(...)` 调用改用上述 provider 补全端点（原 `agent-learning-backend#14` / `#15` / `#16`）。
+- 后端派发：pi runtime dispatch client 与 feature flag。
+- 迁移 parity：concept explanation workflow 迁移到 pi，并跑 golden parity。
+- 后端非 agent 调用迁移：节点对话、资料研读、画像分析/治理等直接 `OpenAI(...)` 调用改用上述 provider 补全端点。
 - 其余后续：真实 provider 联调、其它 action 迁移、多副本共享 registry / 持久化事件日志（另行 issue）与可观测性按实际 issue 推进。

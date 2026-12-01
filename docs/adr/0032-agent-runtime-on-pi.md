@@ -1,7 +1,5 @@
 # Adopt pi as the Agent Runtime
 
-> **Note (2026-11-30):** `agent-learning-backend`, `agent-learning-frontend`, and `agent-learning-agent-runtime` have been merged into the single monorepo `HeZ2z/agent-learning`. Links to the retired repositories have been removed and their issue numbers kept as plain-text historical references; the runtime now lives in `agent-runtime/`.
-
 **Status: accepted** — This ADR supersedes the "no microservices, no new dependencies" runtime decision in `docs/plan/agent-runtime-orchestration-and-tool-pool-refactor-plan.md`; the module-split history in that plan is retained.
 
 ## Context
@@ -17,7 +15,7 @@ pi is an MIT-licensed TypeScript agent harness. `@earendil-works/pi-agent-core` 
 
 ## Decision
 
-Adopt pi as the implementation of the **Agent runtime** (`Agent 运行时`): a separately deployed Node/TS sidecar service, with code in the new repository `agent-learning-agent-runtime`.
+Adopt pi as the implementation of the **Agent runtime** (`Agent 运行时`): a separately deployed Node/TS sidecar service, with code in `agent-runtime/`.
 
 - Pin `@earendil-works/pi-agent-core@1.3.0` and `@earendil-works/pi-ai@1.3.0` exactly; do not use `^` or `~` ranges.
 - Run the runtime as an internal HTTP service that is not publicly exposed; add it as the `agent-runtime` service via Docker Compose for local and demo environments.
