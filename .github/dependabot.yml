@@ -8,6 +8,9 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      github-actions:
+        patterns: ["*"]
 
   # 后端（uv / pyproject + uv.lock）
   - package-ecosystem: "uv"
@@ -17,6 +20,9 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      backend:
+        patterns: ["*"]
 
   # 前端（pnpm / frontend）
   - package-ecosystem: "npm"
@@ -26,6 +32,9 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      frontend:
+        patterns: ["*"]
 
   # Agent 运行时（pnpm / agent-runtime）
   - package-ecosystem: "npm"
@@ -35,3 +44,10 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      runtime:
+        patterns: ["*"]
+    ignore:
+      # ADR-0032 要求 pi 两个包精确锁定 1.3.0,升级需人工评估并同步更新 ADR
+      - dependency-name: "@earendil-works/pi-agent-core"
+      - dependency-name: "@earendil-works/pi-ai"
