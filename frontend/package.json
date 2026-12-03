@@ -14,7 +14,7 @@
   "dependencies": {
     "@radix-ui/react-radio-group": "^1.5.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@xyflow/react": "^12.11.2",
+    "@xyflow/react": "^13.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "katex": "^0.19.1",
